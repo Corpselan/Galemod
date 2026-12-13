@@ -1,5 +1,7 @@
 package gale.module;
 
+import gale.module.impl.client.LegitMode;
+
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -18,8 +20,15 @@ public final class ModuleManager {
     private final Map<Class<?>, Module> byClass = new ConcurrentHashMap<>();
 
     /** The lookup form of a name: lower case, without spaces, '_' or '-'. */
+    /** Lower case without spaces, "_" and "-" (one pass: String.replace compiles a pattern per call on Java 8). */
     public static String key(String name) {
-        return name.toLowerCase(Locale.ROOT).replace(" ", "").replace("_", "").replace("-", "");
+        StringBuilder b = new StringBuilder(name.length());
+        for (int i = 0; i < name.length(); i++) {
+            char c = name.charAt(i);
+            if (c == ' ' || c == '_' || c == '-') continue;
+            b.append(Character.toLowerCase(c));
+        }
+        return b.toString();
     }
 
     public void register(Module... list) {
@@ -67,7 +76,12 @@ public final class ModuleManager {
     }
 
     /** A module by name, ignoring case, spaces, '_' and '-'; null if there is none. */
-    public Module get(String name) { return name == null ? null : byName.get(key(name)); }
+    public Module get(String name) {
+        if (name == null) return null;
+        String lookup = key(name);
+        Module module = byName.get(lookup);
+        return module == null && lookup.equals("smartblock") ? byName.get("lagblock") : module;
+    }
 
     @SuppressWarnings("unchecked")
     public <T extends Module> T get(Class<T> type) { return (T) byClass.get(type); }
@@ -76,7 +90,7 @@ public final class ModuleManager {
     public void onKey(int key, boolean pressed) {
         if (key == 0) return;
         for (Module m : modules) {
-            if (m.getKey() != key) continue;
+            if (m.getKey() != key || LegitMode.blocks(m)) continue;
             if (pressed) m.onKeyPressed();
             else m.onKeyReleased();
         }

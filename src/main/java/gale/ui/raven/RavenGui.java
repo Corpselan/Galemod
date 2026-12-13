@@ -36,6 +36,7 @@ public class RavenGui extends GuiScreen {
     private int previousGuiScale = -1;
     private boolean movementActive;
     private net.minecraft.client.gui.GuiButton configButton;
+    private net.minecraft.client.gui.GuiButton scriptsButton;
 
     public Animation watermarkAnimation;
     public Animation backgroundAnimation;
@@ -112,6 +113,7 @@ public class RavenGui extends GuiScreen {
     public void initGui() {
         super.initGui();
         configButton = new net.minecraft.client.gui.GuiButton(90, width - 64, height - 25, 60, 20, "配置");
+        scriptsButton = new net.minecraft.client.gui.GuiButton(91, width - 64, height - 49, 60, 20, "脚本");
         RenderUtils.updateResolution();
         if (this.backgroundAnimation == null) this.initMain();
     }
@@ -140,6 +142,7 @@ public class RavenGui extends GuiScreen {
         }
         // Mandatory branding is drawn after this screen, independent of the opening animation.
         configButton.drawButton(mc, x, y);
+        scriptsButton.drawButton(mc, x, y);
     }
 
     public void drawTitle(float cx, float cy) {
@@ -288,6 +291,11 @@ public class RavenGui extends GuiScreen {
         if (m == 0 && configButton != null && configButton.mousePressed(mc, x, y)) {
             configButton.playPressSound(mc.getSoundHandler());
             mc.displayGuiScreen(new gale.ui.ConfigScreen());
+            return;
+        }
+        if (m == 0 && scriptsButton != null && scriptsButton.mousePressed(mc, x, y)) {
+            scriptsButton.playPressSound(mc.getSoundHandler());
+            gale.easy.EasyScripts.open();
             return;
         }
         for (RavenCategory c : this.categories) {

@@ -6,6 +6,7 @@ import gale.bridge.External;
 import gale.core.Notifications;
 import gale.event.Listener;
 import gale.event.Priority;
+import gale.module.impl.client.LegitMode;
 import gale.module.setting.BoolSetting;
 import gale.module.setting.ColorSetting;
 import gale.module.setting.ModeSetting;
@@ -52,6 +53,8 @@ public abstract class Module {
     private int hiddenFrom;
     private BindMode bindMode = BindMode.TOGGLE;
     private final List<Setting<?>> settings = new ArrayList<>();
+    /** settings by ModuleManager.key of their name (looked up very often: config, bridge, GUI) */
+    private final java.util.Map<String, Setting<?>> settingsByKey = new java.util.HashMap<>();
     private final List<Listener<?>> listeners = new ArrayList<>();
     private String[] complements = new String[0];
     private BoolSetting defer;
@@ -98,7 +101,7 @@ public abstract class Module {
 
     public final Module isHide(boolean hidden) { return hideFrom(hidden ? 2 : 0); }
 
-    public final boolean isGuiVisible() { return !GuiVisibility.isHidden(isHide()); }
+    public final boolean isGuiVisible() { return !GuiVisibility.isHidden(isHide()) && !LegitMode.blocks(this); }
 
     public final void setHidden(boolean hidden) {
         this.hidden = hidden;
@@ -109,9 +112,7 @@ public abstract class Module {
 
     /** A setting by name, ignoring case and spaces; null if there is none. */
     public final Setting<?> getSetting(String name) {
-        String want = ModuleManager.key(name);
-        for (Setting<?> s : settings) if (ModuleManager.key(s.getName()).equals(want)) return s;
-        return null;
+        return name == null ? null : settingsByKey.get(ModuleManager.key(name));
     }
 
     /** Extra text the HUD shows after the name (a mode, a number); null for none. */
@@ -142,6 +143,7 @@ public abstract class Module {
 
     public final void setEnabled(boolean on) {
         if (alwaysOn) on = true;
+        else if (on && LegitMode.blocks(this)) return;
         if (on == enabled) return;
         enabled = on;
         for (Listener<?> l : listeners) {
@@ -240,6 +242,7 @@ public abstract class Module {
     protected final <S extends Setting<?>> S add(S setting) {
         if (getSetting(setting.getName()) != null) throw new IllegalArgumentException(name + " already has a setting " + setting.getName());
         settings.add(setting);
+        settingsByKey.put(ModuleManager.key(setting.getName()), setting);
         setting.setOnAnyChange(() -> Gale.config().markDirty());
         return setting;
     }

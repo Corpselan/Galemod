@@ -1,6 +1,10 @@
 package gale.core;
 
 import net.minecraft.network.Packet;
+import gale.engine.utils.combat.BlockUseTimeline;
+import net.minecraft.item.ItemSword;
+import net.minecraft.network.play.client.C07PacketPlayerDigging;
+import net.minecraft.network.play.client.C08PacketPlayerBlockPlacement;
 import net.minecraft.network.play.client.C02PacketUseEntity;
 import net.minecraft.network.play.client.C03PacketPlayer;
 import net.minecraft.network.play.client.C09PacketHeldItemChange;
@@ -48,7 +52,14 @@ public final class ServerState {
     public static long lastMovementPacket() { return lastMovementPacket; }
 
     static void sent(Packet<?> p) {
-        if (p instanceof C03PacketPlayer) {
+        if (p instanceof C08PacketPlayerBlockPlacement) {
+            C08PacketPlayerBlockPlacement use = (C08PacketPlayerBlockPlacement) p;
+            if (use.getPlacedBlockDirection() == 255)
+                BlockUseTimeline.network().record(System.nanoTime(), use.getStack() != null && use.getStack().getItem() instanceof ItemSword);
+        } else if (p instanceof C07PacketPlayerDigging
+                && ((C07PacketPlayerDigging) p).getStatus() == C07PacketPlayerDigging.Action.RELEASE_USE_ITEM) {
+            BlockUseTimeline.network().record(System.nanoTime(), false);
+        } else if (p instanceof C03PacketPlayer) {
             C03PacketPlayer c = (C03PacketPlayer) p;
             if (c.isMoving()) { x = c.getPositionX(); y = c.getPositionY(); z = c.getPositionZ(); }
             if (c.getRotating()) { yaw = c.getYaw(); pitch = c.getPitch(); }
@@ -63,7 +74,9 @@ public final class ServerState {
                 default: break;
             }
         } else if (p instanceof C09PacketHeldItemChange) {
-            slot = ((C09PacketHeldItemChange) p).getSlotId();
+            int nextSlot = ((C09PacketHeldItemChange) p).getSlotId();
+            if (nextSlot != slot) BlockUseTimeline.network().record(System.nanoTime(), false);
+            slot = nextSlot;
         } else if (p instanceof C02PacketUseEntity && ((C02PacketUseEntity) p).getAction() == C02PacketUseEntity.Action.ATTACK) {
             lastAttack = System.currentTimeMillis();
             sprinting = false;
@@ -71,6 +84,7 @@ public final class ServerState {
     }
 
     static void reset() {
+        BlockUseTimeline.network().reset();
         sprinting = sneaking = onGround = false;
         slot = -1;
         lastAttack = lastMovementPacket = 0;

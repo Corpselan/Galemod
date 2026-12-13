@@ -68,10 +68,14 @@ public final class B4Port {
     public static void install() {
         Module[] modules = { new SettingsModule(), new AntiBotModule(0), new KillAuraModule(0), new AimAssistModule(0), new BacktrackModule(0),
             new LagRangeModule(0), new BedAuraModule(0), new ScaffoldModule(0), new TowerModule(0), new BedWarsModule(0), new AntiCheatModule(0),
-            new NametagsModule(0), new PlayerESPModule(0), new ChamsModule(0) };
+            new NametagsModule(0), new PlayerESPModule(0), new ChamsModule(0), new gale.b4port.module.movement.LongJumpModule(0),
+            new gale.b4port.module.player.SafeWalkModule(0), new gale.b4port.module.movement.SprintModule(0),
+            new gale.b4port.module.movement.KeepSprintModule(0) };
         for (Module m : modules) {
             ModuleManager.add(m);
-            Gale.modules().register(m);
+            // Gale's KillAura is Augustus's (gale.engine): B4's stays here, off, for the code that reads it.
+            // B4's Scaffold is the Scaffold module's "Sprint" mode (gale.engine.ScaffoldSprint), not a module of its own
+            if (!(m instanceof KillAuraModule) && !(m instanceof ScaffoldModule)) Gale.modules().register(m);
         }
         for (Module m : modules) {
             try {
@@ -80,6 +84,7 @@ public final class B4Port {
                 Gale.LOG.error("{} could not link its settings", m.getName(), t);
             }
         }
+        // Telly is registered in Gale.java
         Gale.modules().register(new LocrawModule());
 
         // start of the tick: start or stop B4's side of each module (giving way to B4 or not)
@@ -94,8 +99,12 @@ public final class B4Port {
         }, "b4port");
         // B4's safe walk: Scaffold stops you at edges (unless Tower says not to)
         Gale.BUS.listen(UpdateEvent.class, Priority.LOWEST, e -> safeWalk(), "b4port");
-        Gale.BUS.listen(MotionEvent.class, Priority.HIGHEST, PlayerUtils::onPreMotion, "b4port");
+        Gale.BUS.listen(MotionEvent.class, Priority.HIGHEST, e -> gale.core.RotationManager.withCamera(() -> PlayerUtils.onPreMotion(e)), "b4port");
         Gale.BUS.listen(MotionEvent.class, Priority.MONITOR, e -> RotationManager.sent(e.yaw, e.pitch), "b4port");
+        // B4: after the movement packet, a ported module's rotation turns your own head and body (fake rotation...)
+        Gale.BUS.listen(gale.event.impl.PostUpdateEvent.class, Priority.LOWEST, e -> {
+            if (RotationManager.rotating && mc.thePlayer != null) RotationManager.updateBody(RotationManager.lastYaw);
+        }, "b4port");
         // sent packets: B4 notes them first, and checks slot changes last
         Gale.BUS.listen(PacketEvent.Send.class, Priority.HIGH + 50, e -> PacketUtils.trackSent(e.getPacket()), "b4port");
         Gale.BUS.listen(PacketEvent.Send.class, Priority.LOWEST - 50, e -> {
@@ -122,7 +131,8 @@ public final class B4Port {
         Module tower = ModuleManager.get("Tower");
         if (tower != null && !tower.allowsSafeWalk()) return;
         Module scaffold = ModuleManager.get("Scaffold");
-        if (scaffold != null && scaffold.stopsOnEdge()) MotionHook.safeWalk();
+        Module safeWalk = ModuleManager.get("SafeWalk");
+        if (scaffold != null && scaffold.stopsOnEdge() || safeWalk != null && safeWalk.stopsOnEdge()) MotionHook.safeWalk();
     }
 
     private static void received(Packet<?> packet) {
@@ -175,6 +185,47 @@ public final class B4Port {
 
     /** B4's own Forge handlers that are not a module's: chat (AntiBot, Bed Wars' game start, /locraw), world join. */
     public static final class Forge {
+        // B4's head pitch for your own model: the pitch the player had is put back after it is drawn
+        private boolean pitchSaved;
+        private float savedPitch, savedPrevPitch;
+
+        @SubscribeEvent(priority = net.minecraftforge.fml.common.eventhandler.EventPriority.LOWEST)
+        public void onRenderPlayerPre(net.minecraftforge.client.event.RenderPlayerEvent.Pre e) {
+            if (e.entityPlayer != mc.thePlayer || !RotationManager.rotating) return;
+            net.minecraft.entity.player.EntityPlayer p = e.entityPlayer;
+            float camera = p.prevRotationPitch + (p.rotationPitch - p.prevRotationPitch) * e.partialRenderTick;
+            float pitch = RotationManager.headPitch(p, e.partialRenderTick, camera);
+            if (!pitchSaved) {
+                savedPitch = p.rotationPitch;
+                savedPrevPitch = p.prevRotationPitch;
+                pitchSaved = true;
+            }
+            p.rotationPitch = p.prevRotationPitch = pitch;
+        }
+
+        @SubscribeEvent
+        public void onRenderPlayerPost(net.minecraftforge.client.event.RenderPlayerEvent.Post e) {
+            if (e.entityPlayer == mc.thePlayer) restorePitch();
+        }
+
+        private void restorePitch() {
+            if (!pitchSaved || mc.thePlayer == null) return;
+            mc.thePlayer.rotationPitch = savedPitch;
+            mc.thePlayer.prevRotationPitch = savedPrevPitch;
+            pitchSaved = false;
+        }
+
+        /** B4 without its movement fix: a sprint jump pushes along the camera, not the server rotation. */
+        @SubscribeEvent
+        public void onJump(net.minecraftforge.event.entity.living.LivingEvent.LivingJumpEvent e) {
+            if (e.entity != mc.thePlayer || !mc.thePlayer.isSprinting() || !RotationManager.rotating || RotationManager.movementFix()
+                    || !gale.core.RotationManager.isActive()) return;
+            float server = mc.thePlayer.rotationYaw * ((float) Math.PI / 180f);
+            float camera = gale.core.RotationManager.cameraYaw() * ((float) Math.PI / 180f);
+            mc.thePlayer.motionX += (net.minecraft.util.MathHelper.sin(server) - net.minecraft.util.MathHelper.sin(camera)) * 0.2f;
+            mc.thePlayer.motionZ -= (net.minecraft.util.MathHelper.cos(server) - net.minecraft.util.MathHelper.cos(camera)) * 0.2f;
+        }
+
         @SubscribeEvent
         public void onChat(ClientChatReceivedEvent e) {
             if (e.type == 2 || !Chat.inWorld()) return;
@@ -193,6 +244,7 @@ public final class B4Port {
         // after the frame, Scaffold's count and the info HUD
         @SubscribeEvent
         public void onRenderTick(net.minecraftforge.fml.common.gameevent.TickEvent.RenderTickEvent e) {
+            restorePitch();
             if (e.phase == net.minecraftforge.fml.common.gameevent.TickEvent.Phase.START) {
                 Render3D.updateFrustum(e.renderTickTime);
                 return;

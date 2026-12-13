@@ -43,6 +43,7 @@ public final class NetHook extends ChannelDuplexHandler {
             // a new connection: nothing from the old one is held any more
             IN.reset();
             OUT.reset();
+            ServerState.reset();
             if (p.get("packet_handler") != null) p.addBefore("packet_handler", NAME, new NetHook());
             else p.addLast(NAME, new NetHook());
         } catch (Throwable t) {
@@ -67,11 +68,15 @@ public final class NetHook extends ChannelDuplexHandler {
 
     @Override
     public void channelRead(ChannelHandlerContext ctx, Object msg) throws Exception {
+        long receivedAt = System.nanoTime();
+        Packet<?> original = msg instanceof Packet ? (Packet<?>)msg : null;
+        if (original != null) gale.engine.utils.combat.BlockHitCounter.onNetworkPacket(original, receivedAt);
         if (msg instanceof Packet && Gale.BUS.hasListeners(PacketEvent.Receive.class)) {
             PacketEvent.Receive ev = Gale.BUS.post(new PacketEvent.Receive((Packet<?>) msg));
             if (ev.isCancelled()) return;
             msg = ev.getPacket();
         }
+        if (original != null && msg instanceof Packet) gale.engine.utils.combat.BlockHitCounter.transferReceipt(original, (Packet<?>)msg);
         if (msg instanceof Packet && IN.takes((Packet<?>) msg)) {
             IN.queue.add(new Object[]{ msg, null });
             return;

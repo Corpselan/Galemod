@@ -9,6 +9,8 @@ import com.google.gson.JsonParser;
 import com.google.gson.JsonPrimitive;
 import gale.Gale;
 import gale.module.Module;
+import gale.module.ModuleManager;
+import gale.module.impl.client.LegitMode;
 import gale.module.setting.Setting;
 import gale.util.Friends;
 import net.minecraft.client.Minecraft;
@@ -132,9 +134,84 @@ public final class ConfigManager {
         }
     }
 
+    private static boolean blockName(String name, String expected) {
+        return ModuleManager.key(name).equals(ModuleManager.key(expected));
+    }
+
+    /** Keep explicit LagBlock state and entry order; AutoBlock is a different module. */
+    private static JsonObject migrateBlockConfigs(JsonObject source) {
+        boolean hasLagBlock = false;
+        for (Map.Entry<String, JsonElement> entry : source.entrySet())
+            if (blockName(entry.getKey(), "LagBlock")) hasLagBlock = true;
+        JsonObject migrated = new JsonObject();
+        for (Map.Entry<String, JsonElement> entry : source.entrySet()) {
+            if (blockName(entry.getKey(), "SmartBlock")) {
+                if (!hasLagBlock) migrated.add("LagBlock", migrateLegacyBlock(entry.getValue()));
+            } else migrated.add(blockName(entry.getKey(), "LagBlock") ? "LagBlock" : entry.getKey(), entry.getValue());
+        }
+        return migrated;
+    }
+
+    /**
+     * Telly (Augustus's Scaffold) is now called Scaffold, and OpenB4's Scaffold is its Sprint mode: an old config's
+     * Telly entry (switch, key, Augustus's settings) and B4 Scaffold entry (B4's settings) become one Scaffold entry,
+     * where Augustus's own SafeWalk setting is "SafeWalk 2" (B4's keeps the name). The Telly entry is not kept. A
+     * Scaffold entry saved while Sprint was the Rise Telly (it has "Ray Cast") had Augustus's SafeWalk under that name.
+     */
+    private static JsonObject migrateScaffold(JsonObject source) {
+        String telly = null, scaffold = null;
+        for (Map.Entry<String, JsonElement> entry : source.entrySet()) {
+            if (blockName(entry.getKey(), "Telly")) telly = entry.getKey();
+            else if (blockName(entry.getKey(), "Scaffold")) scaffold = entry.getKey();
+        }
+        if (telly == null || !source.get(telly).isJsonObject()) {
+            if (scaffold != null && source.get(scaffold).isJsonObject()) {
+                JsonObject s = source.getAsJsonObject(scaffold);
+                JsonObject settings = s.has("settings") && s.get("settings").isJsonObject() ? s.getAsJsonObject("settings") : null;
+                if (settings != null && settings.has("Ray Cast") && settings.has("SafeWalk") && !settings.has("SafeWalk 2"))
+                    settings.add("SafeWalk 2", settings.remove("SafeWalk"));
+            }
+            return source;
+        }
+        JsonObject merged = new JsonParser().parse(source.get(telly).toString()).getAsJsonObject();
+        JsonObject settings = merged.has("settings") && merged.get("settings").isJsonObject() ? merged.getAsJsonObject("settings") : new JsonObject();
+        if (settings.has("SafeWalk")) settings.add("SafeWalk 2", settings.remove("SafeWalk"));
+        if (scaffold != null && source.get(scaffold).isJsonObject()) {
+            JsonObject b4 = source.getAsJsonObject(scaffold);
+            if (b4.has("settings") && b4.get("settings").isJsonObject())
+                for (Map.Entry<String, JsonElement> s : b4.getAsJsonObject("settings").entrySet()) settings.add(s.getKey(), s.getValue());
+        }
+        merged.add("settings", settings);
+        JsonObject out = new JsonObject();
+        for (Map.Entry<String, JsonElement> entry : source.entrySet())
+            if (!entry.getKey().equals(telly) && !entry.getKey().equals(scaffold)) out.add(entry.getKey(), entry.getValue());
+        out.add("Scaffold", merged);
+        return out;
+    }
+
+    /** Only a named SmartBlock source is legacy; explicit LagBlock/restore payloads are never rewritten. */
+    private static JsonElement migrateLegacyBlock(JsonElement saved) {
+        if (!saved.isJsonObject()) return saved;
+        JsonObject migrated = new JsonParser().parse(saved.toString()).getAsJsonObject();
+        JsonObject settings = migrated.has("settings") && migrated.get("settings").isJsonObject()
+            ? migrated.getAsJsonObject("settings") : new JsonObject();
+        List<String> oldModeKeys = new ArrayList<>();
+        for (Map.Entry<String, JsonElement> entry : settings.entrySet())
+            if (ModuleManager.key(entry.getKey()).equals("mode")) oldModeKeys.add(entry.getKey());
+        for (String key : oldModeKeys) settings.remove(key);
+        // Explicitly set the new default so loading an old profile also leaves a previous Hold/Reactive mode.
+        settings.addProperty("Mode", "Lag");
+        migrated.add("settings", settings);
+        return migrated;
+    }
+
     private void apply(JsonObject root) {
         for (String key : pendingKeys()) pending.remove(key);
-        JsonObject modules = root.has("modules") ? root.getAsJsonObject("modules") : new JsonObject();
+        JsonObject modules = migrateScaffold(migrateBlockConfigs(root.has("modules") ? root.getAsJsonObject("modules") : new JsonObject()));
+        // first: it decides which of the others may be on
+        Module legit = Gale.modules().get(LegitMode.class);
+        if (legit != null && modules.has(legit.getName()) && modules.get(legit.getName()).isJsonObject())
+            applyModule(legit, modules.getAsJsonObject(legit.getName()));
         for (Map.Entry<String, JsonElement> e : modules.entrySet()) {
             if (!e.getValue().isJsonObject()) continue;
             Module m = Gale.modules().get(e.getKey());
@@ -160,8 +237,15 @@ public final class ConfigManager {
 
     /** A module registered after the config was read (a script): gets what was saved for it, if anything. */
     public void applySaved(Module m) {
-        if (!pending.has(m.getName())) return;
-        JsonElement saved = pending.remove(m.getName());
+        String name = m.getName();
+        if (blockName(name, "LagBlock")) {
+            JsonObject migrated = migrateBlockConfigs(pending);
+            for (String key : pendingKeys()) pending.remove(key);
+            for (Map.Entry<String, JsonElement> entry : migrated.entrySet()) pending.add(entry.getKey(), entry.getValue());
+            name = "LagBlock";
+        }
+        if (!pending.has(name)) return;
+        JsonElement saved = pending.remove(name);
         if (saved.isJsonObject()) applyModule(m, saved.getAsJsonObject());
     }
 
@@ -172,7 +256,10 @@ public final class ConfigManager {
     }
 
     /** A module's state as it would be saved now (to carry it over to a reloaded script's new module). */
-    public JsonObject snapshot(Module m) { return moduleJson(m); }
+    public JsonObject snapshot(Module m) {
+        JsonObject saved = moduleJson(m);
+        return blockName(m.getName(), "SmartBlock") ? migrateLegacyBlock(saved).getAsJsonObject() : saved;
+    }
 
     /** Applies a state from {@link #snapshot}. */
     public void restore(Module m, JsonObject saved) {
@@ -262,7 +349,7 @@ public final class ConfigManager {
         JsonObject modules = new JsonObject();
         for (Map.Entry<String, JsonElement> e : pending.entrySet()) modules.add(e.getKey(), e.getValue());
         for (Module m : Gale.modules().all()) modules.add(m.getName(), moduleJson(m));
-        root.add("modules", modules);
+        root.add("modules", migrateBlockConfigs(modules));
         JsonArray friends = new JsonArray();
         for (String n : Friends.all()) friends.add(new JsonPrimitive(n));
         root.add("friends", friends);

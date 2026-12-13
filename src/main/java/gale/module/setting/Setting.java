@@ -65,6 +65,14 @@ public abstract class Setting<T> {
         return (S) this;
     }
 
+    /** Adds a condition to the existing one: shown only while both hold. */
+    @SuppressWarnings("unchecked")
+    public <S extends Setting<T>> S andVisibleWhen(BooleanSupplier also) {
+        BooleanSupplier before = this.visible;
+        this.visible = () -> also.getAsBoolean() && before.getAsBoolean();
+        return (S) this;
+    }
+
     /** GUI-only hiding for this one option; its value, config and command access remain available. */
     public boolean isHide() { return GuiVisibility.hideFrom(hiddenFrom); }
 

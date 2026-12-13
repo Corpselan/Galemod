@@ -80,7 +80,7 @@ public class RavenColor extends RavenComponent {
         GL11.glPushMatrix();
         GL11.glScaled(0.5, 0.5, 0.5);
         String v = this.setting.isRainbow() ? "\u00a7drainbow" : String.format("\u00a7b#%06X", this.setting.getValue() & 0xFFFFFF);
-        mc.fontRendererObj.drawStringWithShadow(this.setting.getName() + ": " + v,
+        mc.fontRendererObj.drawStringWithShadow(gale.ui.Lang.t(this.setting.getName()) + ": " + v,
             (float) ((int) ((c.getX() + 4.0f) * 2.0f)), (float) ((int) ((c.getY() + this.o + 3.0f) * 2.0f)), -1);
         GL11.glPopMatrix();
         RenderUtils.resetColor();

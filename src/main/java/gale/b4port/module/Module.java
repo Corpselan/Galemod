@@ -46,7 +46,7 @@ import java.util.Map;
  * B4's onEnable / onDisable run when the module starts and stops running: switched on and not giving way to B4's own
  * module of the same name (Gale's "Defer"). Hooks named ...Always run whenever the module is not giving way.
  */
-public class Module extends gale.module.Module {
+public class Module extends gale.module.Module implements gale.core.RotationManager.SnapBack {
     protected static final Minecraft mc = Minecraft.getMinecraft();
     private static JsonArray specs;
 
@@ -183,15 +183,20 @@ public class Module extends gale.module.Module {
     /** Listens whenever this module is not giving way (B4's ...Always hooks), on or off, in a world. */
     private <E> void always(Class<E> type, int priority, java.util.function.Consumer<? super E> action) {
         Gale.BUS.listen(type, priority, e -> {
-            if (mc.thePlayer != null && mc.theWorld != null && !isDeferred()) action.accept(e);
+            if (mc.thePlayer != null && mc.theWorld != null && !isDeferred()) camera(() -> action.accept(e));
         }, getName());
     }
 
     /** Listens while B4's side runs (on, in a world, not giving way, and onEnable done). */
     private <E> void running(Class<E> type, int priority, java.util.function.Consumer<? super E> action) {
         on(type, priority, e -> {
-            if (running) action.accept(e);
+            if (running) camera(() -> action.accept(e));
         });
+    }
+
+    /** B4's code sees the player holding the camera, as in B4 (Gale's silent rotation holds the server one meanwhile). */
+    private static void camera(Runnable r) {
+        gale.core.RotationManager.withCamera(r);
     }
 
     private void hook() {
@@ -202,7 +207,7 @@ public class Module extends gale.module.Module {
                 float[] r = getRotations(RotationManager.lastYaw, RotationManager.lastPitch);
                 if (r != null && r.length >= 2) {
                     gale.core.RotationManager.request(this, r[0], r[1], Order.rotation(n), RotationManager.fix());
-                    RotationManager.source = this;
+                    RotationManager.requested(this, r[0], r[1]);
                 }
             };
             // Scaffold and KillAura answer while off too (B4 asks them either way)

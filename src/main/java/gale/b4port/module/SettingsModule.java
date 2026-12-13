@@ -11,12 +11,14 @@ import java.util.Set;
 /** B4's Settings module: the settings the ported modules share (weapons, hurt time, rotations, theme). Always on. */
 public class SettingsModule extends Module {
     private static final Set<String> SKIP = new HashSet<>(Arrays.asList("Custom cape", "Hide first person self ESP", "Middle click friends",
-        "Set chat as inventory", "Show health as hearts", "Show heart symbol", "Background", "Edit position", "Rotate body", "Full body",
+        "Set chat as inventory", "Show health as hearts", "Show heart symbol", "Background", "Edit position",
         "Disable modules on load", "Send message on enable", "General", "Info HUD", "Profiles"));
 
     public static SliderSetting defaultTheme, themeOffset;
     public static ButtonSetting addBracketsToDistance;
     public static ButtonSetting movementFix;
+    /** B4: your own body turns with the rotation (Scaffold's fake rotation and the others) */
+    public static ButtonSetting rotateBody, fullBody;
     public static SliderSetting jitterYaw, aimClosestPoint, hittableHurtTime;
     public static ButtonSetting hideFirstPersonSelfEsp = new ButtonSetting("Hide first person self ESP", false);
     public static ButtonSetting healthAsHearts = new ButtonSetting("Show health as hearts", false);
@@ -51,6 +53,8 @@ public class SettingsModule extends Module {
         addBracketsToDistance = (ButtonSetting) ModuleManager.setting(this, "Add brackets to distance");
         themeOffset = (SliderSetting) ModuleManager.setting(this, "Offset");
         movementFix = (ButtonSetting) ModuleManager.setting(this, "Movement fix");
+        rotateBody = (ButtonSetting) ModuleManager.setting(this, "Rotate body");
+        fullBody = (ButtonSetting) ModuleManager.setting(this, "Full body");
         jitterYaw = (SliderSetting) ModuleManager.setting(this, "Jitter yaw");
         aimClosestPoint = (SliderSetting) ModuleManager.setting(this, "Aim closest point");
         hittableHurtTime = (SliderSetting) ModuleManager.setting(this, "Hittable hurt time");

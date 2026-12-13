@@ -59,7 +59,7 @@ public class RavenToggle extends RavenComponent {
         } else {
             c = -1;
         }
-        mc.fontRendererObj.drawString(this.setting.getName(), tx, ty, c, false);
+        mc.fontRendererObj.drawString(gale.ui.Lang.t(this.setting.getName()), tx, ty, c, false);
         GL11.glPopMatrix();
     }
 

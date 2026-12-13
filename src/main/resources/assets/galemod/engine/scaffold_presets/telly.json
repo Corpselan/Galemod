@@ -1,0 +1,951 @@
+{
+ "ModuleOrCategoryName": "Scaffold",
+ "Values": {
+  "RotationsGroupygroupy": {
+   "B": true
+  },
+  "RotationSpeedGroupygroupy": {
+   "B": true
+  },
+  "ModeNew": {
+   "B": false
+  },
+  "AimSpeed": {
+   "V": 100.0
+  },
+  "YawSpeed": {
+   "F": 90.0,
+   "S": 100.0
+  },
+  "YawSpeedNotInARow": {
+   "B": false
+  },
+  "PitchSpeed": {
+   "F": 35.0,
+   "S": 45.0
+  },
+  "PitchSpeedNotInARow": {
+   "B": false
+  },
+  "YawAcceleration": {
+   "F": 180.0,
+   "S": 180.0
+  },
+  "YawAccelerationNotInARow": {
+   "B": false
+  },
+  "PitchAcceleration": {
+   "F": 180.0,
+   "S": 180.0
+  },
+  "PitchAccelerationNotInARow": {
+   "B": false
+  },
+  "CustomBlockClutchRotationSpeeds": {
+   "B": false
+  },
+  "BlockClutchRotationSpeedGroupygroupy": {
+   "B": true
+  },
+  "BlockClutchModeNew": {
+   "B": false
+  },
+  "BlockClutchAimSpeed": {
+   "V": 100.0
+  },
+  "BlockClutchYawSpeed": {
+   "F": 60.0,
+   "S": 90.0
+  },
+  "BlockClutchYawSpeedNotInARow": {
+   "B": false
+  },
+  "BlockClutchPitchSpeed": {
+   "F": 40.0,
+   "S": 60.0
+  },
+  "BlockClutchPitchSpeedNotInARow": {
+   "B": false
+  },
+  "BlockClutchYawAcceleration": {
+   "F": 25.0,
+   "S": 40.0
+  },
+  "BlockClutchYawAccelerationNotInARow": {
+   "B": false
+  },
+  "BlockClutchPitchAcceleration": {
+   "F": 20.0,
+   "S": 30.0
+  },
+  "BlockClutchPitchAccelerationNotInARow": {
+   "B": false
+  },
+  "KeepRotationsAfterModuleDisable": {
+   "F": 3.0,
+   "S": 5.0
+  },
+  "KeepRotationsAfterModuleDisableNotInARow": {
+   "B": false
+  },
+  "RotationRandomizationGroupygroupy": {
+   "B": true
+  },
+  "RandomizePitch": {
+   "B": true
+  },
+  "RandomizePitchChanceWhileYawRotation": {
+   "V": 30.0
+  },
+  "RandomizePitchChanceOnBlock": {
+   "V": 15.0
+  },
+  "RandomizePitchChanceInAir": {
+   "V": 30.0
+  },
+  "OtherPitchRandomization": {
+   "B": false
+  },
+  "RandomizePitchVal": {
+   "F": -0.4,
+   "S": 0.4
+  },
+  "RandomizePitchValNotInARow": {
+   "B": false
+  },
+  "RandomizePitchInterval": {
+   "F": 3.0,
+   "S": 6.0
+  },
+  "RandomizePitchIntervalNotInARow": {
+   "B": false
+  },
+  "RandomizeYaw": {
+   "B": false
+  },
+  "RandomizeYawChanceWhilePitchRotation": {
+   "V": 46.0
+  },
+  "RandomizeYawChanceOnBlock": {
+   "V": 15.0
+  },
+  "RandomizeYawChanceOnAir": {
+   "V": 0.0
+  },
+  "OtherYawRandomization": {
+   "B": true
+  },
+  "RandomizeYawVal": {
+   "F": -1.0,
+   "S": 1.0
+  },
+  "RandomizeYawValNotInARow": {
+   "B": false
+  },
+  "RandomizeYawInterval": {
+   "F": 0.0,
+   "S": 0.0
+  },
+  "RandomizeYawIntervalNotInARow": {
+   "B": false
+  },
+  "StaticPitchSettingsGroupygroupy": {
+   "B": false
+  },
+  "StaticPitchBool": {
+   "B": false
+  },
+  "StaticPitchAtJump": {
+   "B": true
+  },
+  "StaticPitchRandomizeOnlyAtStart": {
+   "B": true
+  },
+  "IgnoreStaticPitchForBlockClutches": {
+   "B": true
+  },
+  "StaticPitch": {
+   "F": 79.5,
+   "S": 80.0
+  },
+  "StaticPitchNotInARow": {
+   "B": false
+  },
+  "StaticPitchBoolDiagonal": {
+   "B": false
+  },
+  "StaticPitchAtJumpDiagonal": {
+   "B": false
+  },
+  "StaticPitchRandomizeOnlyAtStartDiagonal": {
+   "B": false
+  },
+  "IgnoreStaticPitchForBlockClutchesDiagonal": {
+   "B": false
+  },
+  "StaticPitchDiagonal": {
+   "F": 79.5,
+   "S": 80.0
+  },
+  "StaticPitchDiagonalNotInARow": {
+   "B": false
+  },
+  "MinimalMouseMovement": {
+   "B": false
+  },
+  "ReduceYawRotation": {
+   "B": false
+  },
+  "StrictYaw": {
+   "B": true
+  },
+  "StrictYawIncorrectFactor": {
+   "F": 0.0,
+   "S": 0.0
+  },
+  "StrictYawIncorrectFactorNotInARow": {
+   "B": false
+  },
+  "StartDelayAfterDirectionChange": {
+   "F": 5.0,
+   "S": 10.0
+  },
+  "StartDelayAfterDirectionChangeNotInARow": {
+   "B": false
+  },
+  "IgnoreStartDelayAfterDirectionChangeAtBlockClutch": {
+   "B": true
+  },
+  "ChangeDirectionOnlyIfBlockUnderYou": {
+   "B": false
+  },
+  "RotateWithMovement": {
+   "B": true
+  },
+  "RotateWithMovementOnlyOrthogonal": {
+   "B": false
+  },
+  "Improve": {
+   "B": true
+  },
+  "ImproveOnlyAtClutch": {
+   "B": true
+  },
+  "ExtraBlockSearch": {
+   "B": true
+  },
+  "ExtraBlockSearchOnlyAtClutch": {
+   "B": true
+  },
+  "StrafeSettingsGroupygroupy": {
+   "B": false
+  },
+  "Strafe": {
+   "B": false
+  },
+  "StrafeOnlyWhileJump": {
+   "B": false
+  },
+  "StrafeDegree": {
+   "F": 45.0,
+   "S": 45.0
+  },
+  "StrafeDegreeNotInARow": {
+   "B": false
+  },
+  "StrafeWidth": {
+   "F": 0.33,
+   "S": 0.33
+  },
+  "StrafeWidthNotInARow": {
+   "B": false
+  },
+  "CorrectRotationWhileBuilding": {
+   "B": false
+  },
+  "CorrectStrafeWithKeyBinds": {
+   "B": false
+  },
+  "CorrectStrafeWithKeyBindsCage": {
+   "B": true
+  },
+  "CorrectStrafeWithKeyBindsWidth": {
+   "F": 0.15,
+   "S": 0.15
+  },
+  "CorrectStrafeWithKeyBindsWidthNotInARow": {
+   "B": false
+  },
+  "CorrectStrafeWithKeyBindsDuration": {
+   "F": 1.0,
+   "S": 1.0
+  },
+  "CorrectStrafeWithKeyBindsDurationNotInARow": {
+   "B": false
+  },
+  "CorrectStrafeWithKeyBindsMiddle": {
+   "F": 0.5,
+   "S": 0.5
+  },
+  "CorrectStrafeWithKeyBindsMiddleNotInARow": {
+   "B": false
+  },
+  "CorrectStrafeWithKeyBindsMiddleExclusion": {
+   "F": 0.5,
+   "S": 0.5
+  },
+  "CorrectStrafeWithKeyBindsDelayToRecalculateMiddle": {
+   "F": 18.0,
+   "S": 24.0
+  },
+  "CorrectStrafeWithKeyBindsDelayToRecalculateMiddleNotInARow": {
+   "B": false
+  },
+  "StartAtEdge": {
+   "B": false
+  },
+  "StartAtEdgeDelay": {
+   "F": 2.0,
+   "S": 2.0
+  },
+  "StartAtEdgeDelayNotInARow": {
+   "B": false
+  },
+  "IgnoreStartAtEdgeAtBlockClutch": {
+   "B": true
+  },
+  "EdgeRotateCheck": {
+   "B": false
+  },
+  "EdgePlaceCheck": {
+   "B": true
+  },
+  "FlickMode": {
+   "S": "None"
+  },
+  "FlickUserStrafeSettingForForwardLooking": {
+   "B": false
+  },
+  "OtherRotation": {
+   "B": true
+  },
+  "RecycleRotation": {
+   "B": true
+  },
+  "Intave": {
+   "B": false
+  },
+  "IntaveSafe": {
+   "B": false
+  },
+  "IntaveFast": {
+   "B": false
+  },
+  "PitchSelection": {
+   "S": "Nearest"
+  },
+  "MaxPitchCorrection": {
+   "V": 180.0
+  },
+  "MaxPitchCorrectionAtBlockClutch": {
+   "V": 180.0
+  },
+  "Expand": {
+   "B": false
+  },
+  "ExpandLength": {
+   "V": 2.0
+  },
+  "ClickingGroupygroupy": {
+   "B": true
+  },
+  "NoSwing": {
+   "B": false
+  },
+  "ServerSideNoSwing": {
+   "B": false
+  },
+  "CPS": {
+   "F": 14.0,
+   "S": 18.0
+  },
+  "CPSNotInARow": {
+   "B": false
+  },
+  "DCPSMode": {
+   "S": "Internal"
+  },
+  "DCPS": {
+   "F": 0.0,
+   "S": 0.0
+  },
+  "DCPSNotInARow": {
+   "B": false
+  },
+  "ForcePlaceIfYouWouldFallDown": {
+   "B": true
+  },
+  "AlwaysPlaceWhenPossible": {
+   "B": true
+  },
+  "ClickPause": {
+   "B": false
+  },
+  "DelayClick": {
+   "B": false
+  },
+  "OneClick": {
+   "B": false
+  },
+  "StopClickingAtSneaking": {
+   "B": false
+  },
+  "MaxYawRotationDeltaToPlaceBlocks": {
+   "V": 180.0
+  },
+  "MaxPitchRotationDeltaToPlaceBlocks": {
+   "V": 90.0
+  },
+  "MaxYawRotationDeltaToPlaceBlocksAtBlockClutch": {
+   "V": 180.0
+  },
+  "MaxPitchRotationDeltaToPlaceBlocksAtBlockClutch": {
+   "V": 180.0
+  },
+  "MovementGroupygroupy": {
+   "B": true
+  },
+  "RemoveSneakStop": {
+   "B": false
+  },
+  "SneakingGroupygroupy": {
+   "B": false
+  },
+  "Sneak": {
+   "B": false
+  },
+  "TimeJumpForOneStackForward": {
+   "B": true
+  },
+  "OneStackForward": {
+   "B": true
+  },
+  "MinOffGroundSneakTickForward": {
+   "F": 0.0,
+   "S": 0.0
+  },
+  "MaxOffGroundSneakTickForward": {
+   "F": 5.0,
+   "S": 5.0
+  },
+  "OneStackDiagonal": {
+   "B": true
+  },
+  "MinOffGroundSneakTickDiagonal": {
+   "F": 0.0,
+   "S": 0.0
+  },
+  "MaxOffGroundSneakTickDiagonal": {
+   "F": 6.0,
+   "S": 6.0
+  },
+  "SneakTicks": {
+   "F": 2.0,
+   "S": 3.0
+  },
+  "SneakTicksNotInARow": {
+   "B": false
+  },
+  "SneakTicksOutliers": {
+   "B": false
+  },
+  "SneakTicksOutlierValue": {
+   "F": 2.0,
+   "S": 2.0
+  },
+  "SneakTicksOutlierDelay": {
+   "F": 3.0,
+   "S": 4.0
+  },
+  "StartSneakDistToBlock": {
+   "F": -0.08,
+   "S": -0.08
+  },
+  "SneakBlocksForward": {
+   "F": 0.0,
+   "S": 0.0
+  },
+  "SneakBlocksDiagonal": {
+   "F": 0.0,
+   "S": 0.0
+  },
+  "SneakSlowDown": {
+   "V": 0.3
+  },
+  "EarlySneakCalculation": {
+   "B": false
+  },
+  "EarlySneakCalculationOnlyAtSpeedEffect": {
+   "B": true
+  },
+  "ADHSMode": {
+   "S": "None"
+  },
+  "MoveFix": {
+   "S": "Default"
+  },
+  "MoveFixIntave": {
+   "B": false
+  },
+  "Mode": {
+   "S": "Legit"
+  },
+  "JumpSprint": {
+   "B": false
+  },
+  "Hover": {
+   "B": false
+  },
+  "StopAtStart": {
+   "B": false
+  },
+  "SafeWalkNoBlocks": {
+   "B": false
+  },
+  "SneakNoBlocks": {
+   "B": true
+  },
+  "StopNoBlocks": {
+   "B": true
+  },
+  "ReduceVelocity": {
+   "B": false
+  },
+  "IgnoreSpeedMotion": {
+   "B": false
+  },
+  "SneakAtRotation": {
+   "B": false
+  },
+  "StopAtRotation": {
+   "B": false
+  },
+  "GodBridgingGroupygroupy": {
+   "B": false
+  },
+  "GodBridge": {
+   "B": false
+  },
+  "DisableGodbridgeSafetyFeature": {
+   "B": false
+  },
+  "ResetGodBridgeAfterXJumps": {
+   "F": 7.0,
+   "S": 8.0
+  },
+  "ResetGodBridgeAfterXJumpsNotInARow": {
+   "B": true
+  },
+  "JumpAfterXBlocks": {
+   "F": 8.0,
+   "S": 8.0
+  },
+  "JumpAfterXBlocksNotInARow": {
+   "B": false
+  },
+  "JumpDelayAfterPlace": {
+   "F": 0.0,
+   "S": 0.0
+  },
+  "JumpDelayAfterPlaceNotInARow": {
+   "B": true
+  },
+  "StartDelay": {
+   "F": 10.0,
+   "S": 13.0
+  },
+  "StartDelayNotInARow": {
+   "B": false
+  },
+  "MoonWalkingGroupygroupy": {
+   "B": false
+  },
+  "MoonWalk": {
+   "B": false
+  },
+  "OnlyOnGround": {
+   "B": false
+  },
+  "MoonWalkWideness": {
+   "F": 0.14,
+   "S": 0.21
+  },
+  "MoonWalkWidenessNotInARow": {
+   "B": false
+  },
+  "MoonWalkStartDistToBlock": {
+   "F": 0.5,
+   "S": 0.5
+  },
+  "MoonWalkMiddle": {
+   "F": 0.35,
+   "S": 0.65
+  },
+  "MoonWalkMiddleNotInARow": {
+   "B": false
+  },
+  "DelayToRecalculateMiddle": {
+   "F": 9.0,
+   "S": 15.0
+  },
+  "DelayToRecalculateMiddleNotInARow": {
+   "B": false
+  },
+  "PostPlacementStrafeTicks": {
+   "F": 0.0,
+   "S": 0.0
+  },
+  "PostPlacementStrafeTicksNotInARow": {
+   "B": false
+  },
+  "PostPlacementStrafeTicksMaxInARow": {
+   "V": 1.0
+  },
+  "PostPlacementStrafeTicksOutliers": {
+   "B": false
+  },
+  "PostPlacementStrafeTicksOutlierValue": {
+   "F": 5.0,
+   "S": 8.0
+  },
+  "PostPlacementStrafeTicksOutlierDelay": {
+   "F": 0.0,
+   "S": 15.0
+  },
+  "MinMoonwalkTicks": {
+   "F": 0.0,
+   "S": 0.0
+  },
+  "MinMoonwalkTicksNotInARow": {
+   "B": false
+  },
+  "MinMoonwalkTicksMaxInARow": {
+   "V": 1.0
+  },
+  "MinMoonwalkTicksOutliers": {
+   "B": false
+  },
+  "MinMoonwalkTicksOutlierValue": {
+   "F": 8.0,
+   "S": 12.0
+  },
+  "MinMoonwalkTicksOutlierDelay": {
+   "F": 0.0,
+   "S": 15.0
+  },
+  "DirectionChangeDelay": {
+   "F": 0.0,
+   "S": 0.0
+  },
+  "DirectionChangeDelayNotInARow": {
+   "B": false
+  },
+  "DirectionChangeDelayMaxInARow": {
+   "V": 1.0
+  },
+  "SameYBlockGroupGroupygroupy": {
+   "B": false
+  },
+  "SameYBlock": {
+   "B": false
+  },
+  "StopMovementAfterJump": {
+   "B": true
+  },
+  "SameYGroupGroupygroupy": {
+   "B": true
+  },
+  "SameY": {
+   "B": true
+  },
+  "AutoJump": {
+   "B": true
+  },
+  "IntaveFast2": {
+   "B": false
+  },
+  "TellyBridge": {
+   "B": true
+  },
+  "SafeWalkGroupGroupygroupy": {
+   "B": false
+  },
+  "SafeWalk": {
+   "B": false
+  },
+  "SafeWalkAir": {
+   "B": false
+  },
+  "SafeWalkOnlyDiagonal": {
+   "B": true
+  },
+  "JumpGroupGroupygroupy": {
+   "B": false
+  },
+  "Jump": {
+   "B": false
+  },
+  "JumpOnlyWhileSpacePressed": {
+   "B": true
+  },
+  "JumpAfterXBlocksForward": {
+   "F": 3.0,
+   "S": 3.0
+  },
+  "JumpAfterXBlocksForwardNotInARow": {
+   "B": false
+  },
+  "JumpAfterXBlocksDiagonal": {
+   "F": 3.0,
+   "S": 3.0
+  },
+  "JumpAfterXBlocksDiagonalNotInARow": {
+   "B": false
+  },
+  "TimeGroupGroupygroupy": {
+   "B": false
+  },
+  "Timer": {
+   "V": 1.0
+  },
+  "TimerDrop": {
+   "B": false
+  },
+  "TimerSpeed": {
+   "F": 0.1,
+   "S": 50.0
+  },
+  "MotionMultiplierGroupygroupy": {
+   "B": false
+  },
+  "MotionMultiplierAirForward": {
+   "F": 1.0,
+   "S": 1.0
+  },
+  "MotionMultiplierAirForwardNotInARow": {
+   "B": false
+  },
+  "MotionMultiplierAirStrafe": {
+   "F": 1.0,
+   "S": 1.0
+  },
+  "MotionMultiplierAirStrafeNotInARow": {
+   "B": false
+  },
+  "MotionMultiplierGroundForward": {
+   "F": 1.0,
+   "S": 1.0
+  },
+  "MotionMultiplierGroundForwardNotInARow": {
+   "B": false
+  },
+  "MotionMultiplierGroundStrafe": {
+   "F": 1.0,
+   "S": 1.0
+  },
+  "MotionMultiplierGroundStrafeNotInARow": {
+   "B": false
+  },
+  "MiscellaneousGroupygroupy": {
+   "B": true
+  },
+  "TowerMode": {
+   "S": "Legit"
+  },
+  "TowerWhileMoving": {
+   "B": false
+  },
+  "ConstantMotion": {
+   "V": 0.4
+  },
+  "JumpMotion": {
+   "V": 0.39
+  },
+  "SilentMode": {
+   "S": "Legit"
+  },
+  "UseBiggestStackSilent": {
+   "B": true
+  },
+  "SilentStartDelay": {
+   "F": 0.0,
+   "S": 0.0
+  },
+  "SilentStartDelayNotInARow": {
+   "B": false
+  },
+  "SilentSwitchDelay": {
+   "F": 0.0,
+   "S": 0.0
+  },
+  "SilentSwitchDelayNotInARow": {
+   "B": false
+  },
+  "StackCountToStartSwitchProcess": {
+   "F": 0.0,
+   "S": 0.0
+  },
+  "StackCountToStartSwitchProcessNotInARow": {
+   "B": false
+  },
+  "BackSwitchTickDelay": {
+   "F": 0.0,
+   "S": 0.0
+  },
+  "BackSwitchTickDelayNotInARow": {
+   "B": false
+  },
+  "DynamicBackSwitchTickDelay": {
+   "B": true
+  },
+  "VisualsGroupygroupy": {
+   "B": true
+  },
+  "ThirdPersonMode": {
+   "B": false
+  },
+  "HideSneakAnimation": {
+   "B": true
+  },
+  "BlockCount": {
+   "B": true
+  },
+  "X": {
+   "V": 50.0
+  },
+  "Y": {
+   "V": 53.0
+  },
+  "Scale": {
+   "V": 2.0
+  },
+  "BackGround": {
+   "B": true
+  },
+  "BackGroundColor": {
+   "A": 100,
+   "FA": 100,
+   "R": false,
+   "F": false,
+   "AO": false,
+   "CC": false,
+   "FC": -16777216,
+   "CCA": 100,
+   "RS": 0.0,
+   "RD": 0.0,
+   "FS": 0.0,
+   "FD": 0.0,
+   "AS": 0.0,
+   "AD": 0.0,
+   "C": -16777216
+  },
+  "RoundFactor": {
+   "V": 5.0
+  },
+  "BlockCountBlur": {
+   "B": false
+  },
+  "BlockCountShadow": {
+   "B": false
+  },
+  "BlockCountCustomShadowColor": {
+   "B": false
+  },
+  "BlockCountCustomShadowColorValue": {
+   "A": 255,
+   "FA": 255,
+   "R": false,
+   "F": false,
+   "AO": false,
+   "CC": false,
+   "FC": -16777216,
+   "CCA": 100,
+   "RS": 0.0,
+   "RD": 0.0,
+   "FS": 0.0,
+   "FD": 0.0,
+   "AS": 0.0,
+   "AD": 0.0,
+   "C": -16777216
+  },
+  "ESP": {
+   "B": true
+  },
+  "Color": {
+   "A": 0,
+   "FA": 100,
+   "R": false,
+   "F": false,
+   "AO": false,
+   "CC": false,
+   "FC": -14052642,
+   "CCA": 82,
+   "RS": 0.0,
+   "RD": 0.0,
+   "FS": 0.0,
+   "FD": 0.0,
+   "AS": 0.0,
+   "AD": 0.0,
+   "C": -2171170
+  },
+  "ESPBlur": {
+   "B": false
+  },
+  "ESPShadow": {
+   "B": true
+  },
+  "ESPCustomShadowColor": {
+   "B": true
+  },
+  "ESPCustomShadowColorValue": {
+   "A": 255,
+   "FA": 255,
+   "R": false,
+   "F": false,
+   "AO": false,
+   "CC": false,
+   "FC": -16777216,
+   "CCA": 100,
+   "RS": 0.0,
+   "RD": 0.0,
+   "FS": 0.0,
+   "FD": 0.0,
+   "AS": 0.0,
+   "AD": 0.0,
+   "C": -16777216
+  },
+  "StrictRaycast": {
+   "B": true
+  },
+  "TellyStrictMovement": {
+   "B": true
+  },
+  "TellyEarlyTurn": {
+   "B": false
+  },
+  "TellyBackwardAirTicks": {
+   "F": 1.0,
+   "S": 9.0
+  },
+  "TellyForwardPitch": {
+   "F": 60.0,
+   "S": 70.0
+  },
+  "TellyDebug": {
+   "B": false
+  },
+  "TellyExpoStyle": {
+   "B": true
+  }
+ }
+}

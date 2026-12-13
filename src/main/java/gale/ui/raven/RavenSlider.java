@@ -43,14 +43,14 @@ public class RavenSlider extends RavenComponent {
     }
 
     private String display() {
-        return this.number != null ? "\u00a7b" + this.number.display() : "\u00a7e" + this.mode.visibleDisplay();
+        return this.number != null ? "\u00a7b" + this.number.display() : "\u00a7e" + gale.ui.Lang.t(this.mode.visibleDisplay());
     }
 
     @Override
     public float getHeight() { return this.setting.isVisible() ? 17.0f + (textLines().size() - 1) * 5.0f : 0.0f; }
 
     private java.util.List<String> textLines() {
-        String text = this.setting.getName() + ": " + this.display();
+        String text = gale.ui.Lang.t(this.setting.getName()) + ": " + this.display();
         if (this.mode == null) return java.util.Collections.singletonList(text);
         return mc.fontRendererObj.listFormattedStringToWidth(text, (int) ((this.p.categoryComponent.getWidth() - 8) * 2));
     }

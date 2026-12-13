@@ -20,7 +20,7 @@ public final class SafeWalk extends Module {
     private final BoolSetting lookingDown = bool("Looking down", false).describe("只在往下看时（搭路）");
 
     public SafeWalk() {
-        super("SafeWalk", Category.MOVEMENT, "走到边缘时自动蹲下，不会掉下去");
+        super("SafeWalkExample", Category.MOVEMENT, "走到边缘时自动蹲下，不会掉下去");
         complements("SafeWalk", "Safe Walk");
         on(InputEvent.class, this::onInput);
     }

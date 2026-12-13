@@ -270,6 +270,12 @@ public class KillAuraModule extends Module {
         return takeRotations();
     }
 
+    /** Gale's KillAura (Augustus's) shares its target here, so B4's other modules (Backtrack, BedAura) see it. */
+    public static void shareTarget(Entity entity) {
+        if (target == null ? entity == null : target.entity == entity) return;
+        target = entity != null ? new Target(entity) : null;
+    }
+
     public static boolean hasTarget() {
         return exists(target);
     }

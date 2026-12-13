@@ -11,11 +11,28 @@ import net.minecraft.entity.player.InventoryPlayer;
 import net.minecraft.item.ItemBlock;
 import net.minecraft.item.ItemStack;
 
-/** B4's AutoSwap, as Scaffold's "Auto swap" uses it (with AutoSwap's default settings). */
+/**
+ * B4's AutoSwap, as Scaffold's "Auto swap" uses it. B4's AutoSwap module only holds these settings; in Gale they are
+ * shown (and saved) with the Scaffold module's Sprint mode, with B4's defaults.
+ */
 public final class AutoSwapModule {
-    public static SliderSetting switchAt = SliderSetting.fixed("Switch at", 1.0);
-    public static ButtonSetting onlySameType = new ButtonSetting("Only same type", false);
-    public static ButtonSetting swapToGreater = new ButtonSetting("Swap to greater stack", false);
+    public static SliderSetting switchAt = new SliderSetting("Switch at",
+        new gale.module.setting.NumberSetting("Switch at", 1, 0, 5, 1).suffix(" blocks"), "", " blocks", oneBlock());
+    public static ButtonSetting onlySameType = new ButtonSetting("Only same type", new gale.module.setting.BoolSetting("Only same type", false));
+    /** B4 has it; like B4's, nothing reads it (AutoTool's own "Spoof item" is the one that spoofs) */
+    public static ButtonSetting spoofItem = new ButtonSetting("Spoof item", new gale.module.setting.BoolSetting("Spoof item", false));
+    public static ButtonSetting swapToGreater = new ButtonSetting("Swap to greater stack", new gale.module.setting.BoolSetting("Swap to greater stack", false));
+
+    private static java.util.HashMap<Double, String> oneBlock() {
+        java.util.HashMap<Double, String> m = new java.util.HashMap<>();
+        m.put(1.0, "§b1 block");
+        return m;
+    }
+
+    /** The settings as Gale shows them (in the Scaffold module, while Sprint is chosen). */
+    public static java.util.List<gale.module.setting.Setting<?>> galeSettings() {
+        return java.util.Arrays.asList(switchAt.gale(), onlySameType.gale(), spoofItem.gale(), swapToGreater.gale());
+    }
     public static boolean swapped;
 
     private AutoSwapModule() {

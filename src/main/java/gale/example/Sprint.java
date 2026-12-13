@@ -13,7 +13,7 @@ public final class Sprint extends Module {
     private final BoolSetting whileUsing = bool("While using items", false).describe("吃东西、举剑时也保持疾跑（原版会停）");
 
     public Sprint() {
-        super("Sprint", Category.MOVEMENT, "往前走时自动疾跑");
+        super("SprintExample", Category.MOVEMENT, "往前走时自动疾跑");
         complements("Sprint");
         on(InputEvent.class, e -> {
             if (e.forward > 0 && !e.sneak && (whileUsing.get() || !player().isUsingItem())) e.sprint = true;

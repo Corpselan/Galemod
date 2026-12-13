@@ -58,11 +58,11 @@ public abstract class WeaponModel extends Module {
             ModelResourceLocation key=new ModelResourceLocation(id,"inventory");
             IBakedModel original=event.modelRegistry.getObject(key);
             if(original==null)continue;
-            Wrapper model=new Wrapper(original);models.put(item,model);event.modelRegistry.putObject(key,model);
+            Wrapper model=new Wrapper(original);models.put(item,model);event.modelRegistry.putObject(key,model.forge());
             if(bow && id.getResourceDomain().equals("minecraft"))for(int pull=0;pull<3;pull++) {
                 ModelResourceLocation variant=new ModelResourceLocation("minecraft:bow_pulling_"+pull,"inventory");
                 IBakedModel pulling=event.modelRegistry.getObject(variant);
-                if(pulling!=null)event.modelRegistry.putObject(variant,new Wrapper(pulling,pull));
+                if(pulling!=null)event.modelRegistry.putObject(variant,new Wrapper(pulling,pull).forge());
             }
         }
         Gale.LOG.info("{} perspectives installed for {} item models; GUI delegates preserved",getName(),models.size());
@@ -85,9 +85,9 @@ public abstract class WeaponModel extends Module {
     public boolean guiPreserved(Item item) {
         Wrapper w=models.get(item);
         if(w==null)return false;
-        IFlexibleBakedModel gui=w.handlePerspective(ItemCameraTransforms.TransformType.GUI).getLeft();
+        IFlexibleBakedModel gui=w.perspective(ItemCameraTransforms.TransformType.GUI).getLeft();
         IBakedModel expected=w.original instanceof IPerspectiveAwareModel
-            ? ((IPerspectiveAwareModel)w.original).handlePerspective(ItemCameraTransforms.TransformType.GUI).getLeft() : w.original;
+            ? ForgePerspective.handle(w.original,ItemCameraTransforms.TransformType.GUI).getLeft() : w.original;
         if(!sameQuads(gui.getGeneralQuads(),expected.getGeneralQuads()) || !gui.getParticleTexture().getIconName().equals(expected.getParticleTexture().getIconName())
             || gui.isBuiltInRenderer()!=expected.isBuiltInRenderer())return false;
         for(EnumFacing face:EnumFacing.values())if(!sameQuads(gui.getFaceQuads(face),expected.getFaceQuads(face)))return false;
@@ -142,7 +142,39 @@ public abstract class WeaponModel extends Module {
         @Override public List<BakedQuad> getGeneralQuads(){return Collections.emptyList();}
         @Override public boolean isBuiltInRenderer(){return true;}
     }
-    private final class Wrapper extends Flexible implements IPerspectiveAwareModel {
+    /**
+     * Forge's IPerspectiveAwareModel returns org.apache.commons.lang3's Pair, but the release jar relocates Gale's own
+     * references to that library (gale.lib.browser.commons), so a Java class implementing it no longer matches Forge
+     * (AbstractMethodError when an item is drawn). A runtime proxy implements the interface instead (the JVM writes
+     * its signature, untouched by the relocation) and converts between the two Pairs by reflection.
+     */
+    static final class ForgePerspective {
+        private static final java.lang.reflect.Method HANDLE, OF, LEFT, RIGHT;
+        static {
+            try {
+                HANDLE=IPerspectiveAwareModel.class.getMethod("handlePerspective",ItemCameraTransforms.TransformType.class);
+                Class<?> pair=HANDLE.getReturnType();
+                OF=pair.getMethod("of",Object.class,Object.class);LEFT=pair.getMethod("getLeft");RIGHT=pair.getMethod("getRight");
+            } catch(NoSuchMethodException e){throw new ExceptionInInitializerError(e);}
+        }
+        /** Forge's model's perspective, as Gale's Pair. */
+        static Pair<IFlexibleBakedModel,Matrix4f> handle(IBakedModel model,ItemCameraTransforms.TransformType type) {
+            try {
+                Object p=HANDLE.invoke(model,type);
+                return Pair.of((IFlexibleBakedModel)LEFT.invoke(p),(Matrix4f)RIGHT.invoke(p));
+            } catch(java.lang.reflect.InvocationTargetException e){throw rethrow(e.getCause());}
+            catch(IllegalAccessException e){throw new IllegalStateException(e);}
+        }
+        /** Gale's Pair as Forge's. */
+        static Object toForge(Pair<? extends IFlexibleBakedModel,Matrix4f> p) {
+            try {return OF.invoke(null,p.getLeft(),p.getRight());}
+            catch(java.lang.reflect.InvocationTargetException e){throw rethrow(e.getCause());}
+            catch(IllegalAccessException e){throw new IllegalStateException(e);}
+        }
+        private static RuntimeException rethrow(Throwable t){if(t instanceof RuntimeException)return (RuntimeException)t;if(t instanceof Error)throw (Error)t;return new IllegalStateException(t);}
+    }
+
+    private final class Wrapper extends Flexible {
         private final int variant;
         private final Matrix4f charged=new Matrix4f(),undoBowRotation=new Matrix4f();
         private final Vector3f chargeTranslation=new Vector3f();
@@ -178,7 +210,19 @@ public abstract class WeaponModel extends Module {
                 katana.put(type,Pair.of(custom,transform));
             }
         }
-        @Override public Pair<? extends IFlexibleBakedModel,Matrix4f> handlePerspective(ItemCameraTransforms.TransformType type) {
+        private IBakedModel forge;
+        /** This model as Forge sees it (IPerspectiveAwareModel through a proxy, see ForgePerspective). */
+        IBakedModel forge() {
+            if(forge==null)forge=(IBakedModel)java.lang.reflect.Proxy.newProxyInstance(WeaponModel.class.getClassLoader(),new Class<?>[]{IPerspectiveAwareModel.class},(proxy,method,args)->{
+                if(method.getDeclaringClass()==Object.class){
+                    switch(method.getName()){case "equals":return proxy==args[0];case "hashCode":return System.identityHashCode(proxy);default:return "WeaponModel["+original+"]";}
+                }
+                if(method.getDeclaringClass()==IPerspectiveAwareModel.class)return ForgePerspective.toForge(perspective((ItemCameraTransforms.TransformType)args[0]));
+                try{return method.invoke(this,args);}catch(java.lang.reflect.InvocationTargetException e){throw e.getCause();}
+            });
+            return forge;
+        }
+        Pair<? extends IFlexibleBakedModel,Matrix4f> perspective(ItemCameraTransforms.TransformType type) {
             if(type!=ItemCameraTransforms.TransformType.GUI && isEnabled() && ready()){
                 perspective=type;selectedVariant=variant;
                 if(bow && type==ItemCameraTransforms.TransformType.FIRST_PERSON && mc.thePlayer!=null && mc.thePlayer.getItemInUseCount()>0
@@ -195,7 +239,7 @@ public abstract class WeaponModel extends Module {
                 }
                 return katana.get(type);
             }
-            if(original instanceof IPerspectiveAwareModel)return ((IPerspectiveAwareModel)original).handlePerspective(type);
+            if(original instanceof IPerspectiveAwareModel)return ForgePerspective.handle(original,type);
             return normal.get(type);
         }
     }

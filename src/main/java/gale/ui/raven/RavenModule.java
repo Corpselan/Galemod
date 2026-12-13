@@ -52,7 +52,7 @@ public class RavenModule extends RavenComponent {
             for (gale.b4port.module.setting.Setting s : ((gale.b4port.module.Module) mod).settings) {
                 RavenComponent c = null;
                 if (s instanceof DescriptionSetting) {
-                    c = new RavenDescription(((DescriptionSetting) s).getDesc(), this, y);
+                    c = new RavenDescription(gale.ui.Lang.t(((DescriptionSetting) s).getDesc()), this, y);
                 } else if (s.gale() != null && mod.getSettings().contains(s.gale())) {
                     c = component(s.gale(), y);
                     added.add(s.gale());

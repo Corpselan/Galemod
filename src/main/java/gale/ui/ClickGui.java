@@ -63,7 +63,7 @@ public final class ClickGui extends GuiScreen {
     private static final Map<Category, Float> SCROLLS = new EnumMap<>(Category.class);
     private static final Map<Category, ItemStack> ICONS = new EnumMap<>(Category.class);
 
-    private enum Kind { TAB, SEARCH, LIST, SCROLLBAR, ROW, SWITCH, KEY, CELL, BOOL, SLIDER, SEGMENT, CYCLE, COLOR, PICKER, PICK_SB, PICK_HUE, PICK_ALPHA, RAINBOW, TEXT, BIND_MODE, HIDE, INFO, CONFIG }
+    private enum Kind { TAB, SEARCH, LIST, SCROLLBAR, ROW, SWITCH, KEY, CELL, BOOL, SLIDER, SEGMENT, CYCLE, COLOR, PICKER, PICK_SB, PICK_HUE, PICK_ALPHA, RAINBOW, TEXT, BIND_MODE, HIDE, INFO, CONFIG, SCRIPTS }
 
     /** right click puts these settings back to their default */
     private static final Set<Kind> RESETTABLE = EnumSet.of(Kind.CELL, Kind.BOOL, Kind.SLIDER, Kind.SEGMENT, Kind.CYCLE, Kind.COLOR, Kind.TEXT);
@@ -181,7 +181,8 @@ public final class ClickGui extends GuiScreen {
         scale = pickScale();
         if (openedAt == 0) {
             openedAt = System.nanoTime();
-            if (category == null) category = firstCategory();
+            // (the category shown last may be gone: LegitMode)
+            if (category == null || Gale.modules().visibleIn(category).isEmpty()) category = firstCategory();
             scroll = scrollTarget = SCROLLS.getOrDefault(category, 0f);
         }
     }
@@ -252,6 +253,11 @@ public final class ClickGui extends GuiScreen {
         Skin.box(bx, by, 60, 20, false, over(bx, by, 60, 20));
         Skin.text("配置", bx + (60 - Skin.width("配置")) / 2f, by + 6, Skin.TEXT);
         hit(Kind.CONFIG, null, 0, bx, by, 60, 20);
+        // the block script editor, right above the config button and drawn the same way
+        float sy = by - 24;
+        Skin.box(bx, sy, 60, 20, false, over(bx, sy, 60, 20));
+        Skin.text("脚本", bx + (60 - Skin.width("脚本")) / 2f, sy + 6, Skin.TEXT);
+        hit(Kind.SCRIPTS, null, 0, bx, sy, 60, 20);
         // The mandatory branding block is drawn by the final Forge GUI overlay.
         GlStateManager.enableDepth();
         GlStateManager.popMatrix();
@@ -419,9 +425,6 @@ public final class ClickGui extends GuiScreen {
             tx += Skin.width(shown) + 7;
             if (hover && !keyHover && !shown.equals(info)) tip("info:" + m.getName(), info);
         }
-        String desc = Skin.fit(m.getDescription(), right - tx);
-        Skin.text(desc, tx, y + 7, Skin.TEXT_3);
-        if (hover && !keyHover && !desc.equals(m.getDescription())) tip(m, m.getDescription());
     }
 
     private Layout layout(Module m, float w) {
@@ -431,13 +434,13 @@ public final class ClickGui extends GuiScreen {
             if (s instanceof BoolSetting) l.add(new Cell(Kind.BOOL, s, CELL), false);
             else if (s instanceof NumberSetting || s instanceof RangeSetting) l.add(new Cell(Kind.SLIDER, s, CELL), false);
             else if (s instanceof ModeSetting) {
-                float need = Skin.width(s.getName()) + 16 + segmentWidth(((ModeSetting) s).getVisibleModes());
+                float need = Skin.width(Lang.t(s.getName())) + 16 + segmentWidth(((ModeSetting) s).getVisibleModes());
                 if (need <= l.col) l.add(new Cell(Kind.SEGMENT, s, CELL), false);
                 else if (need <= l.inner) l.add(new Cell(Kind.SEGMENT, s, CELL), true);
                 else {
                     float longest = 0;
-                    for (String option : ((ModeSetting) s).getVisibleModes()) longest = Math.max(longest, Skin.width(option));
-                    l.add(new Cell(Kind.CYCLE, s, CELL), longest + 26 + Skin.width(s.getName()) + 16 > l.col);
+                    for (String option : ((ModeSetting) s).getVisibleModes()) longest = Math.max(longest, Skin.width(Lang.t(option)));
+                    l.add(new Cell(Kind.CYCLE, s, CELL), longest + 26 + Skin.width(Lang.t(s.getName())) + 16 > l.col);
                 }
             } else if (s instanceof ColorSetting) {
                 l.add(new Cell(Kind.COLOR, s, CELL), false);
@@ -469,18 +472,17 @@ public final class ClickGui extends GuiScreen {
         if (hover && c.kind != Kind.PICKER && c.kind != Kind.INFO) RenderUtil.rect(x, y, x + w, y + h, 0x18FFFFFF);
         if (s != null && c.kind != Kind.PICKER) {
             hit(Kind.CELL, s, 0, x, y, w, h);
-            if (hover) tip(s, (s.getDescription().isEmpty() ? "" : s.getDescription() + "\n") + "§7右键恢复默认");
         }
         switch (c.kind) {
             case BOOL:
-                label(s.getName(), x, y, w - 30);
+                label(Lang.t(s.getName()), x, y, w - 30);
                 Skin.toggle(x + w - 25, y + 5, anim(s, ((BoolSetting) s).get() ? 1 : 0, 18));
                 hit(Kind.BOOL, s, 0, x, y, w, h);
                 break;
             case SLIDER: {
                 boolean range = s instanceof RangeSetting;
                 String v = s.display();
-                Skin.text(Skin.fit(s.getName(), w - 16 - Skin.width(v)), x + 5, y + 3, Skin.TEXT);
+                Skin.text(Skin.fit(Lang.t(s.getName()), w - 16 - Skin.width(v)), x + 5, y + 3, Skin.TEXT);
                 Skin.text(v, x + w - 5 - Skin.width(v), y + 3, sliding == s ? Skin.ACCENT_DARK : Skin.TEXT_2);
                 float a = 0, b;
                 if (range) {
@@ -498,23 +500,24 @@ public final class ClickGui extends GuiScreen {
             case SEGMENT: {
                 ModeSetting ms = (ModeSetting) s;
                 float segW = segmentWidth(ms.getVisibleModes());
-                label(s.getName(), x, y, w - segW - 14);
+                label(Lang.t(s.getName()), x, y, w - segW - 14);
                 segment(Kind.SEGMENT, s, ms.getVisibleModes(), ms.visibleIndex(), x + w - 5 - segW, y + 4);
                 break;
             }
             case CYCLE: {
                 ModeSetting ms = (ModeSetting) s;
                 float bw = 0;
-                for (String o : ms.getVisibleModes()) bw = Math.max(bw, Skin.width(o));
+                for (String o : ms.getVisibleModes()) bw = Math.max(bw, Skin.width(Lang.t(o)));
                 bw = Math.min(bw + 26, Math.max(30, w - 10));
                 float bx = x + w - 5 - bw, by = y + 4;
-                label(s.getName(), x, y, w - bw - 14);
+                label(Lang.t(s.getName()), x, y, w - bw - 14);
                 Skin.box(bx, by, bw, 12, false, over(bx, by, bw, 12));
                 Skin.text("<", bx + 4, by + 2, Skin.TEXT_3);
                 Skin.text(">", bx + bw - 4 - Skin.width(">"), by + 2, Skin.TEXT_3);
-                String selected = Skin.fit(ms.visibleDisplay(), bw - 26);
+                String full = Lang.t(ms.visibleDisplay());
+                String selected = Skin.fit(full, bw - 26);
                 Skin.text(selected, bx + (bw - Skin.width(selected)) / 2, by + 2, Skin.TEXT);
-                if (hover && !selected.equals(ms.visibleDisplay())) tip(ms, ms.visibleDisplay());
+                if (hover && !selected.equals(full)) tip(ms, full);
                 hit(Kind.CYCLE, s, -1, bx, by, bw / 2, 12);
                 hit(Kind.CYCLE, s, 1, bx + bw / 2, by, bw / 2, 12);
                 break;
@@ -523,7 +526,7 @@ public final class ClickGui extends GuiScreen {
                 ColorSetting cs = (ColorSetting) s;
                 float bx = x + w - 5 - 18, by = y + 5;
                 String v = cs.isRainbow() ? "彩虹" : String.format("#%06X", cs.getValue() & 0xFFFFFF);
-                label(s.getName(), x, y, w - 36 - Skin.width(v));
+                label(Lang.t(s.getName()), x, y, w - 36 - Skin.width(v));
                 Skin.text(v, bx - 5 - Skin.width(v), y + 6, Skin.TEXT_3);
                 RenderUtil.rect(bx, by, bx + 18, by + 10, picker == cs ? Skin.ACCENT : Skin.CONTROL);
                 Skin.checker(bx + 1, by + 1, 16, 8);
@@ -537,7 +540,7 @@ public final class ClickGui extends GuiScreen {
             case TEXT: {
                 TextSetting ts = (TextSetting) s;
                 float fw = Math.min(180, w / 2), fx = x + w - 5 - fw, fy = y + 3;
-                label(s.getName(), x, y, w - fw - 14);
+                label(Lang.t(s.getName()), x, y, w - fw - 14);
                 boolean focused = editing == ts;
                 Skin.box(fx, fy, fw, 14, focused, over(fx, fy, fw, 14));
                 field(ts.get(), focused, fx, fy, fw, 14);
@@ -568,7 +571,7 @@ public final class ClickGui extends GuiScreen {
 
     private static float segmentWidth(List<String> options) {
         float w = 0;
-        for (String o : options) w += Skin.width(o) + 10;
+        for (String o : options) w += Skin.width(Lang.t(o)) + 10;
         return w;
     }
 
@@ -579,7 +582,7 @@ public final class ClickGui extends GuiScreen {
         RenderUtil.rect(x + 1, y + 1, x + w - 1, y + 11, Skin.FIELD);
         float ox = x;
         for (int i = 0; i < options.size(); i++) {
-            String o = options.get(i);
+            String o = Lang.t(options.get(i));
             float ow = Skin.width(o) + 10;
             if (i == selected) RenderUtil.rect(ox, y, ox + ow, y + 12, Skin.ACCENT);
             else if (over(ox, y, ow, 12)) RenderUtil.rect(ox + 1, y + 1, ox + ow - 1, y + 11, Skin.GLASS_HOVER);
@@ -773,7 +776,7 @@ public final class ClickGui extends GuiScreen {
 
     private static boolean matches(Module m, String q) {
         if (ModuleManager.key(m.getName()).contains(q) || ModuleManager.key(m.getDescription()).contains(q)) return true;
-        for (Setting<?> s : m.getSettings()) if (ModuleManager.key(s.getName()).contains(q)) return true;
+        for (Setting<?> s : m.getSettings()) if (ModuleManager.key(s.getName()).contains(q) || ModuleManager.key(Lang.t(s.getName())).contains(q)) return true;
         return false;
     }
 
@@ -815,6 +818,9 @@ public final class ClickGui extends GuiScreen {
         switch (h.kind) {
             case CONFIG:
                 if (button == 0) mc.displayGuiScreen(new ConfigScreen());
+                return;
+            case SCRIPTS:
+                if (button == 0) gale.easy.EasyScripts.open();
                 return;
             case TAB:
                 if (button == 0) select((Category) t);

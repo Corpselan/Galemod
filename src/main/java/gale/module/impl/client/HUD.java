@@ -37,6 +37,8 @@ public final class HUD extends Module {
     private final BoolSetting info = bool("Info", true).describe("左下角 FPS / 速度 / 延迟");
     private final BoolSetting external = bool("Other client", true).describe("左下角显示 B4 报告开着的模块");
     private final BoolSetting notifications = bool("Notifications", true);
+    /** "Welcome to GaleMod" the first time the main menu opens (gale.engine.utils.audio.WelcomeSound). */
+    public final BoolSetting welcomeSound = bool("Welcome sound", true);
     private final BoolSetting toggleNotes = bool("Toggle notes", true).visibleWhen(notifications::get);
 
     private final HudBox watermarkBox, listBox, infoBox, externalBox;

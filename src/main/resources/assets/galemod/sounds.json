@@ -160,5 +160,23 @@
         "stream": false
       }
     ]
+  },
+  "engine.loginFailed": {
+    "category": "master",
+    "sounds": [
+      {
+        "name": "galemod:engine/loginFailed",
+        "stream": false
+      }
+    ]
+  },
+  "engine.loginSuccessful": {
+    "category": "master",
+    "sounds": [
+      {
+        "name": "galemod:engine/loginSuccessful",
+        "stream": false
+      }
+    ]
   }
 }

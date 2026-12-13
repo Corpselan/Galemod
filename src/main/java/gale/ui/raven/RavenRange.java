@@ -69,7 +69,7 @@ public class RavenRange extends RavenComponent {
         GL11.glPushMatrix();
         GL11.glScaled(0.5, 0.5, 0.5);
         String v = this.setting.display();
-        mc.fontRendererObj.drawStringWithShadow(this.setting.getName() + ": \u00a7b" + v,
+        mc.fontRendererObj.drawStringWithShadow(gale.ui.Lang.t(this.setting.getName()) + ": \u00a7b" + v,
             (float) ((int) ((c.getX() + 4.0f) * 2.0f)), (float) ((int) ((c.getY() + this.o + 3.0f) * 2.0f)), -1);
         GL11.glPopMatrix();
     }

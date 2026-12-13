@@ -50,6 +50,13 @@ public final class RotationManager {
 
     private RotationManager() { }
 
+    /**
+     * A rotation owner that lets go at once, as Raven B4 does: when it stops asking, the next movement packet already
+     * carries the camera (its yaw written next to the server one, so the yaw does not jump by whole turns), instead of
+     * turning back at releaseSpeed.
+     */
+    public interface SnapBack { }
+
     /** Asks for a server rotation this tick (call in UpdateEvent). The highest priority wins; on a tie the first. */
     public static void request(Object owner, float yaw, float pitch, int priority) { request(owner, yaw, pitch, priority, defaultFix); }
 
@@ -121,6 +128,13 @@ public final class RotationManager {
             targetPitch = wantPitch;
             fix = wantFix;
             activeOwner = owner;
+        } else if (active && activeOwner instanceof SnapBack) {
+            float unwrapped = serverYaw - serverYaw % 360f + camYaw % 360f;
+            p.rotationYaw = p.prevRotationYaw = unwrapped;
+            p.renderArmYaw = p.prevRenderArmYaw = unwrapped;
+            active = false;
+            activeOwner = null;
+            return;
         } else if (active) {
             float dy = MathUtil.wrap180(camYaw - serverYaw), dp = camPitch - serverPitch;
             if (Math.abs(dy) <= releaseSpeed && Math.abs(dp) <= releaseSpeed) {
@@ -154,6 +168,31 @@ public final class RotationManager {
         p.rotationYaw = serverYaw;
         p.rotationPitch = serverPitch;
         swapped = true;
+    }
+
+    /**
+     * Runs code that expects the player's rotation to be the camera (Raven B4's modules: in B4 the player always holds
+     * the camera and only the packets carry the server rotation). While the silent rotation is in place, the player
+     * holds the camera (plus any turn others made this tick) for the call; a turn the code makes is the camera's.
+     */
+    public static void withCamera(Runnable r) {
+        EntityPlayerSP p = mc.thePlayer;
+        if (!swapped || p == null || p != swappedPlayer || !mc.isCallingFromMinecraftThread()) {
+            r.run();
+            return;
+        }
+        float heldYaw = p.rotationYaw, heldPitch = p.rotationPitch;
+        float extraYaw = heldYaw - serverYaw, extraPitch = heldPitch - serverPitch;
+        p.rotationYaw = cameraYaw + extraYaw;
+        p.rotationPitch = MathUtil.clamp(cameraPitch + extraPitch, -90f, 90f);
+        try {
+            r.run();
+        } finally {
+            cameraYaw += p.rotationYaw - (cameraYaw + extraYaw);
+            cameraPitch = MathUtil.clamp(cameraPitch + p.rotationPitch - MathUtil.clamp(cameraPitch + extraPitch, -90f, 90f), -90f, 90f);
+            p.rotationYaw = heldYaw;
+            p.rotationPitch = heldPitch;
+        }
     }
 
     /** End of tick: the camera gets its rotation back, plus whatever others turned it by during the tick. */

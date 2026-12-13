@@ -16,6 +16,7 @@ import gale.module.impl.client.BridgeModule;
 import gale.module.impl.client.ClickGuiModule;
 import gale.module.impl.client.ContactUs;
 import gale.module.impl.client.HUD;
+import gale.module.impl.client.LegitMode;
 import gale.module.impl.client.Rotations;
 import gale.module.impl.client.Targets;
 import gale.module.impl.assist.ScriptAssist;
@@ -28,6 +29,7 @@ import gale.module.impl.render.SwordModel;
 import gale.module.impl.render.BowModel;
 import gale.module.impl.render.Island;
 import gale.module.impl.render.Trajectories;
+import gale.module.impl.player.Telly;
 import gale.module.impl.world.AutoDef;
 import gale.script.api.ScriptApis;
 import net.minecraftforge.client.ClientCommandHandler;
@@ -42,7 +44,7 @@ import org.apache.logging.log4j.Logger;
  */
 @Mod(modid = Gale.ID, name = Gale.NAME, version = Gale.VERSION, clientSideOnly = true, acceptedMinecraftVersions = "[1.8.9]")
 public final class Gale {
-    public static final String ID = "galemod", NAME = "GaleMod", VERSION = "2.0";
+    public static final String ID = "galemod", NAME = "GaleMod", VERSION = "3.0.1";
     public static final Logger LOG = LogManager.getLogger(NAME);
     /** Gale's event bus: modules listen here (see gale.event.impl for the events). */
     public static final EventBus BUS = new EventBus();
@@ -64,7 +66,7 @@ public final class Gale {
         gale.hud.HudLayout.install();
         // the framework's own modules; feature modules get registered here as they are written
         // (gale.example has four small ones showing the APIs; they are for development and not in the jar)
-        MODULES.register(new HUD(), new ClickGuiModule(), new ContactUs(), new Targets(), new Rotations(), new BridgeModule());
+        MODULES.register(new HUD(), new ClickGuiModule(), new ContactUs(), new Targets(), new Rotations(), new BridgeModule(), new LegitMode());
         MODULES.register(new Performance(), new Profiler());
         MODULES.register(new KillEffects());
         MODULES.register(new JettModel());
@@ -75,14 +77,19 @@ public final class Gale {
         BedTracker.install();
         MODULES.register(new Island(), new AutoDef());
         MODULES.register(new Trajectories());
+        MODULES.register(new Telly());
         // B4's modules, ported from OpenB4 (gale.b4port): each gives way to B4's own while B4 runs it
         gale.b4port.B4Port.install();
+        // Augustus b4.23.3's KillAura and SmartBlock (gale.engine)
+        gale.engine.EngineSetup.install();
         // Pug's Jappylay stats overlay (a B4 script), and its /ov
         MODULES.register(new gale.module.impl.minigames.Jappylay());
         // Spotify: what is playing and its controls (gale.spotify), and /spotify
         MODULES.register(new gale.spotify.SpotifyModule());
         // NetEase Cloud Music, played by Gale itself (gale.netease), and /netease; the 3D lyrics follow either player (gale.lyrics)
         MODULES.register(new gale.netease.NeteaseModule(), new gale.lyrics.LyricsModule());
+        // your own photos sprayed on blocks (gale.spray), and /spray
+        MODULES.register(new gale.spray.SprayModule());
         // B4 scripts run by Gale itself (its own copy of B4's script API, from OpenB4); they load on the first world join
         ScriptReflection.init();
         if (!ScriptEvents.bind(ScriptDelegated.class)) LOG.warn("B4 script events could not be bound");
@@ -117,6 +124,7 @@ public final class Gale {
         ClientCommandHandler.instance.registerCommand(new gale.module.impl.minigames.OverlayCommand());
         ClientCommandHandler.instance.registerCommand(new gale.spotify.SpotifyCommand());
         ClientCommandHandler.instance.registerCommand(new gale.netease.NeteaseCommand());
+        ClientCommandHandler.instance.registerCommand(new gale.spray.SprayCommand());
         LOG.info("{} {} loaded with {} modules", NAME, VERSION, MODULES.all().size());
         // development only: gradlew runClient -Pdevtest runs the in-game self test (the test classes are not in the jar)
         if (Boolean.getBoolean("gale.devtest")) {

@@ -36,7 +36,10 @@ import java.util.Locale;
  * {@code client.runForgeCommand("gale ...")}. Type {@code /gale} for the list.
  */
 public final class GaleCommand extends CommandBase {
-    private static final String[] SUBS = { "list", "toggle", "bind", "set", "get", "reset", "hide", "friend", "config", "bridge", "c17", "link", "api", "perf", "killfx", "info", "gui" };
+    /** The command is registered after Gale's config and APIs have initialized. */
+    public GaleCommand() { gale.easy.EasyScripts.install(); }
+
+    private static final String[] SUBS = { "list", "toggle", "bind", "set", "get", "reset", "hide", "friend", "config", "bridge", "c17", "link", "api", "perf", "killfx", "info", "gui", "scripts" };
 
     @Override
     public String getCommandName() { return "gale"; }
@@ -56,6 +59,7 @@ public final class GaleCommand extends CommandBase {
         String sub = args[0].toLowerCase(Locale.ROOT);
         String[] rest = Arrays.copyOfRange(args, 1, args.length);
         switch (sub) {
+            case "scripts": Scheduler.main(() -> gale.easy.EasyScripts.command(rest)); break;
             case "list": list(rest); break;
             case "t":
             case "toggle": toggle(rest); break;
@@ -97,6 +101,7 @@ public final class GaleCommand extends CommandBase {
     private static void help() {
         ChatUtil.print("&b/gale&7 用法：");
         String[][] lines = {
+            { "scripts [editor|reload|folder|list]", "Gale 原生脚本 / Easy Mode 积木编辑器" },
             { "list [分类]", "列出模块" }, { "<模块>  或  toggle <模块>", "开关模块" }, { "bind <模块> <键|none> [hold]", "绑定按键（鼠标侧键写 MOUSE3；加 hold 就是按住时才开）" },
             { "set <模块> <设置> <值>", "改设置" }, { "get <模块>", "看模块的设置" }, { "reset <模块>", "设置恢复默认" },
             { "hide <模块>", "在 HUD 列表里隐藏/显示" }, { "friend add|remove|list [名字]", "好友" },
@@ -124,6 +129,7 @@ public final class GaleCommand extends CommandBase {
         for (Category c : Category.values()) {
             if (args.length > 0 && !c.display.equalsIgnoreCase(args[0]) && !c.chinese.equals(args[0])) continue;
             List<Module> ms = Gale.modules().in(c);
+            ms.removeIf(gale.module.impl.client.LegitMode::blocks);
             if (ms.isEmpty()) continue;
             StringBuilder sb = new StringBuilder("&b" + c.display + "&8: ");
             for (Module m : ms) {
@@ -139,6 +145,7 @@ public final class GaleCommand extends CommandBase {
         Module m = module(args);
         if (m == null) return;
         if (m.isAlwaysOn()) { ChatUtil.warn(m.getName() + " 一直开着（它只放设置），用 /gale get " + m.getName() + " 看设置"); return; }
+        if (gale.module.impl.client.LegitMode.blocks(m)) { ChatUtil.warn("绿玩模式开着，" + m.getName() + " 打不开"); return; }
         m.toggle();
         ChatUtil.print(m.getName() + (m.isEnabled() ? " &a开启" : " &c关闭") + (m.isDeferred() ? " &e（另一个端的同类功能开着，先让它）" : ""));
     }

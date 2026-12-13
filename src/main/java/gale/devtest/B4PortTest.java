@@ -83,6 +83,136 @@ final class B4PortTest {
 
     private static Module module(String name) { return Gale.modules().get(name); }
 
+    /** The Scaffold module on with Preset Sprint (which runs OpenB4's Scaffold), or off and back to Custom. */
+    private static void sprintScaffold(boolean on) {
+        Module scaffold = module("Scaffold");
+        if (on) scaffold.getSetting("Preset").parse("Sprint");
+        scaffold.setEnabled(on);
+        if (!on) scaffold.getSetting("Preset").parse("Custom");
+        gale.engine.EngineSetup.tickHead();
+    }
+
+    private static BlockPos jumpPlatform;
+
+    /** W held while sprinting, jump held or tapped, with a Tower mode: the blocks placed, and any off the bridge. */
+    private static void jumpVariant(String name, int xOffset, float yaw, boolean tap, String towerMode) {
+        final String[] before = new String[1];
+        phase(name, 150, () -> {
+            jumpPlatform = spawn.add(xOffset, 3, -40);
+            heal();
+            give(0, new ItemStack(Blocks.wool, 64));
+            give(1, new ItemStack(Blocks.wool, 64));
+            mc.thePlayer.inventory.currentItem = 0;
+            before[0] = String.valueOf(module("Tower").getSetting("Mode").getValue());
+            module("Tower").getSetting("Mode").parse(towerMode);
+            DevTest.server(p -> {
+                for (int dx = -8; dx <= 8; dx++) for (int dy = -1; dy <= 14; dy++) for (int dz = -8; dz <= 45; dz++)
+                    p.worldObj.setBlockToAir(jumpPlatform.add(dx, dy, dz));
+                p.worldObj.setBlockState(jumpPlatform, Blocks.stone.getDefaultState(), 3);
+                p.playerNetServerHandler.setPlayerLocation(jumpPlatform.getX() + 0.5, jumpPlatform.getY() + 1, jumpPlatform.getZ() + 0.5, yaw, 10f);
+            });
+        }, t -> {
+            // the camera faces the yaw (a teleport during a silent rotation keeps the camera as it was)
+            if (t == 8) {
+                mc.thePlayer.rotationYaw = mc.thePlayer.prevRotationYaw = yaw;
+                mc.thePlayer.rotationPitch = mc.thePlayer.prevRotationPitch = 10f;
+            }
+            if (t == 10) {
+                DevTest.line(String.format("  camera yaw %.1f", mc.thePlayer.rotationYaw));
+                sprintScaffold(true);
+                KeyUtil.setPressed(mc.gameSettings.keyBindForward, true);
+                KeyUtil.setPressed(mc.gameSettings.keyBindSprint, true);
+            }
+            if (t >= 10) {
+                mc.thePlayer.setSprinting(true);
+                boolean jump = !tap || (t % 14) < 3;
+                KeyUtil.setPressed(mc.gameSettings.keyBindJump, jump);
+            }
+        }, () -> {
+            KeyUtil.restore(mc.gameSettings.keyBindForward);
+            KeyUtil.restore(mc.gameSettings.keyBindJump);
+            KeyUtil.restore(mc.gameSettings.keyBindSprint);
+            sprintScaffold(false);
+            module("Tower").getSetting("Mode").parse(before[0]);
+            java.util.List<BlockPos> wool = new java.util.ArrayList<>();
+            for (int dx = -8; dx <= 8; dx++) for (int dy = -1; dy <= 14; dy++) for (int dz = -8; dz <= 45; dz++) {
+                BlockPos at = jumpPlatform.add(dx, dy, dz);
+                if (mc.theWorld.getBlockState(at).getBlock() == Blocks.wool) wool.add(at);
+            }
+            java.util.Set<BlockPos> set = new java.util.HashSet<>(wool), reached = new java.util.HashSet<>();
+            java.util.ArrayDeque<BlockPos> queue = new java.util.ArrayDeque<>(java.util.Collections.singleton(jumpPlatform));
+            while (!queue.isEmpty()) {
+                BlockPos at = queue.poll();
+                for (EnumFacing f : EnumFacing.values()) {
+                    BlockPos n = at.offset(f);
+                    if (set.contains(n) && reached.add(n)) queue.add(n);
+                }
+            }
+            // off the line the player walks (the line from the platform along the yaw, one block either side)
+            double rad = Math.toRadians(yaw), dirX = -Math.sin(rad), dirZ = Math.cos(rad);
+            java.util.List<String> stray = new java.util.ArrayList<>();
+            StringBuilder shape = new StringBuilder();
+            wool.sort(java.util.Comparator.comparingInt((BlockPos b) -> (int) Math.round((b.getX() - jumpPlatform.getX()) * dirX + (b.getZ() - jumpPlatform.getZ()) * dirZ)));
+            for (BlockPos w : wool) {
+                int dx = w.getX() - jumpPlatform.getX(), dy = w.getY() - jumpPlatform.getY(), dz = w.getZ() - jumpPlatform.getZ();
+                double side = Math.abs(dx * dirZ - dz * dirX), along = dx * dirX + dz * dirZ;
+                if (!reached.contains(w) || side > 1.6 || along < -1.5) stray.add(dx + "," + dy + "," + dz);
+                shape.append(dx).append(',').append(dy).append(',').append(dz).append(' ');
+            }
+            DevTest.line("  shape (dx,dy,dz): " + shape);
+            check(name.substring(name.indexOf(':') + 2) + ": no stray block", stray.isEmpty() && wool.size() >= 4,
+                wool.size() + " placed, stray " + stray.size() + (stray.isEmpty() ? "" : " " + stray.subList(0, Math.min(6, stray.size()))));
+        });
+    }
+
+    /** Holds jump (and forward, if moving) with Sprint on; then every wool block must connect to the platform. */
+    private static void jumpPhase(String name, int xOffset, boolean forward, int ticks) {
+        phase(name, ticks, () -> {
+            jumpPlatform = spawn.add(xOffset, 3, -40);
+            heal();
+            give(0, new ItemStack(Blocks.wool, 64));
+            give(1, new ItemStack(Blocks.wool, 64));
+            mc.thePlayer.inventory.currentItem = 0;
+            DevTest.server(p -> {
+                for (int dx = -5; dx <= 5; dx++) for (int dy = -1; dy <= 12; dy++) for (int dz = -3; dz <= 45; dz++)
+                    p.worldObj.setBlockToAir(jumpPlatform.add(dx, dy, dz));
+                p.worldObj.setBlockState(jumpPlatform, Blocks.stone.getDefaultState(), 3);
+                p.playerNetServerHandler.setPlayerLocation(jumpPlatform.getX() + 0.5, jumpPlatform.getY() + 1, jumpPlatform.getZ() + 0.5, 0f, 10f);
+            });
+        }, t -> {
+            if (t == 10) {
+                sprintScaffold(true);
+                if (forward) KeyUtil.setPressed(mc.gameSettings.keyBindForward, true);
+            }
+            if (t >= 10) KeyUtil.setPressed(mc.gameSettings.keyBindJump, true);
+        }, () -> {
+            KeyUtil.restore(mc.gameSettings.keyBindForward);
+            KeyUtil.restore(mc.gameSettings.keyBindJump);
+            sprintScaffold(false);
+            java.util.Set<BlockPos> wool = new java.util.HashSet<>();
+            for (int dx = -5; dx <= 5; dx++) for (int dy = -1; dy <= 12; dy++) for (int dz = -3; dz <= 45; dz++) {
+                BlockPos at = jumpPlatform.add(dx, dy, dz);
+                if (mc.theWorld.getBlockState(at).getBlock() == Blocks.wool) wool.add(at);
+            }
+            // connected to the platform through wool (the six sides)
+            java.util.Set<BlockPos> reached = new java.util.HashSet<>();
+            java.util.ArrayDeque<BlockPos> queue = new java.util.ArrayDeque<>(java.util.Collections.singleton(jumpPlatform));
+            while (!queue.isEmpty()) {
+                BlockPos at = queue.poll();
+                for (EnumFacing f : EnumFacing.values()) {
+                    BlockPos n = at.offset(f);
+                    if (wool.contains(n) && reached.add(n)) queue.add(n);
+                }
+            }
+            java.util.List<BlockPos> stray = new java.util.ArrayList<>();
+            for (BlockPos w : wool) if (!reached.contains(w) || Math.abs(w.getX() - jumpPlatform.getX()) > 1
+                    || !forward && Math.abs(w.getZ() - jumpPlatform.getZ()) > 1) stray.add(w);
+            String detail = wool.size() + " placed, stray " + stray.size() + (stray.isEmpty() ? "" : " e.g. " + stray.subList(0, Math.min(4, stray.size())));
+            check(name.substring(name.indexOf(':') + 2) + " (blocks placed)", wool.size() >= (forward ? 6 : 3), detail);
+            check(name.substring(name.indexOf(':') + 2) + " (no stray block)", stray.isEmpty(), detail);
+        });
+    }
+
     private static gale.b4port.module.Module port(String name) { return (gale.b4port.module.Module) module(name); }
 
     private static Object value(String module, String setting) {
@@ -135,7 +265,9 @@ final class B4PortTest {
             // where the player stands on the flat world's ground: every phase starts from there, healed
             spawn = new BlockPos(mc.thePlayer);
             // B4's defaults (they may have been changed by an earlier run)
-            for (String n : PORTS) if (module(n) != null) for (Setting<?> s : module(n).getSettings()) s.reset();
+            // Scaffold is Augustus's now; B4's Scaffold (its Sprint mode) keeps its own settings
+            for (String n : PORTS) if (module(n) != null && !n.equals("Scaffold")) for (Setting<?> s : module(n).getSettings()) s.reset();
+            for (Setting<?> s : gale.b4port.module.ModuleManager.get("Scaffold").getSettings()) s.reset();
         }, t -> { }, () -> {
             StringBuilder missing = new StringBuilder();
             for (String n : PORTS) if (module(n) == null) missing.append(n).append(' ');
@@ -143,15 +275,16 @@ final class B4PortTest {
             check("KillAura: B4's defaults (APS 12, AutoBlock Manual, Silent, range 3)", Double.valueOf(12).equals(value("KillAura", "APS"))
                 && "Manual".equals(value("KillAura", "AutoBlock")) && "Silent".equals(value("KillAura", "Rotation mode"))
                 && Double.valueOf(3).equals(value("KillAura", "Range (attack)")), value("KillAura", "APS") + " " + value("KillAura", "AutoBlock"));
-            check("Scaffold: Strict rotation, Tower off", "Strict".equals(value("Scaffold", "Rotation")) && Boolean.FALSE.equals(value("Scaffold", "Tower")),
-                value("Scaffold", "Rotation"));
+            gale.b4port.module.Module b4Scaffold = gale.b4port.module.ModuleManager.get("Scaffold");
+            check("B4's Scaffold: Strict rotation, Tower on", "Strict".equals(b4Scaffold.getSetting("Rotation").getValue())
+                && Boolean.TRUE.equals(b4Scaffold.getSetting("Tower").getValue()), b4Scaffold.getSetting("Rotation").getValue());
             check("BedAura: Legit, range 4.5, rate 0.2 s", "Legit".equals(value("BedAura", "Break mode")) && Double.valueOf(4.5).equals(value("BedAura", "Range"))
                 && Double.valueOf(0.2).equals(value("BedAura", "Rate")), value("BedAura", "Break mode"));
             check("Tower and B4 Settings are always on (as in B4)", module("Tower").isAlwaysOn() && module("B4 Settings").isAlwaysOn(), "");
             check("modules that B4 has give way to it (Defer)", module("KillAura").getSetting("Defer") instanceof BoolSetting
                 && module("Bed Wars").getSetting("Defer") instanceof BoolSetting && module("AntiBot").getSetting("Defer") == null, "");
             check("ported modules sit in B4's categories", module("KillAura").getCategory() == gale.module.Category.COMBAT
-                && module("Scaffold").getCategory() == gale.module.Category.PLAYER && module("Bed Wars").getCategory() == gale.module.Category.MINIGAMES, "");
+                && module("Bed Wars").getCategory() == gale.module.Category.MINIGAMES, "");
         });
 
         phase("motion event changes the movement packet", 12, () -> {
@@ -253,6 +386,35 @@ final class B4PortTest {
             killGolem();
         });
 
+        phase("Telly places after a manual takeoff", 55, () -> {
+            platform = spawn.add(30, 3, -65);
+            heal();
+            give(0, new ItemStack(Blocks.wool, 64));
+            mc.thePlayer.inventory.currentItem = 0;
+            DevTest.server(p -> {
+                p.worldObj.setBlockState(platform, Blocks.stone.getDefaultState(), 3);
+                p.playerNetServerHandler.setPlayerLocation(platform.getX() + 0.5, platform.getY() + 1, platform.getZ() + 0.5, 0f, 0f);
+            });
+        }, t -> {
+            if (t == 10) {
+                startY = minY = mc.thePlayer.posY;
+                module("Scaffold").getSetting("Preset").parse("Custom");
+                module("Scaffold").setEnabled(true);
+                KeyUtil.setPressed(mc.gameSettings.keyBindForward, true);
+                KeyUtil.setPressed(mc.gameSettings.keyBindJump, true);
+            } else if (t == 11) {
+                KeyUtil.restore(mc.gameSettings.keyBindJump);
+            }
+            if (t > 10) minY = Math.min(minY, mc.thePlayer.posY);
+        }, () -> {
+            KeyUtil.restore(mc.gameSettings.keyBindForward);
+            module("Scaffold").setEnabled(false);
+            check("Telly: places a block after jumping from the middle of a platform",
+                mc.theWorld.getBlockState(platform.south()).getBlock() == Blocks.wool, platform.south());
+            check("Telly: keeps the player on the bridge", minY >= startY - 0.1,
+                String.format("start y %.2f, lowest %.2f", startY, minY));
+        });
+
         phase("Scaffold bridges", 120, () -> {
             // four blocks above the ground: a fall would not hurt much
             platform = spawn.add(30, 3, -40);
@@ -269,19 +431,33 @@ final class B4PortTest {
                 startX = mc.thePlayer.posX;
                 startY = minY = mc.thePlayer.posY;
                 startZ = mc.thePlayer.posZ;
-                module("Scaffold").setEnabled(true);
+                sprintScaffold(true);
                 KeyUtil.setPressed(mc.gameSettings.keyBindForward, true);
             }
             if (t > 10) minY = Math.min(minY, mc.thePlayer.posY);
         }, () -> {
             KeyUtil.restore(mc.gameSettings.keyBindForward);
             boolean placing = B4Values.scaffolding();
-            module("Scaffold").setEnabled(false);
+            sprintScaffold(false);
             double dist = Math.hypot(mc.thePlayer.posX - startX, mc.thePlayer.posZ - startZ);
             check("Scaffold: never falls", minY >= startY - 0.1, String.format("start y %.2f, lowest %.2f", startY, minY));
             check("Scaffold: goes forward on its blocks", dist > 6, String.format("%.1f blocks", dist));
             check("Scaffold: isScaffolding while on", placing, "");
         });
+
+        // jumping with Scaffold's Sprint mode (OpenB4's Scaffold) on: every block is part of the bridge / tower, none strays
+        jumpPhase("Sprint: bridging while holding jump places only the bridge", 40, true, 140);
+        jumpPhase("Sprint: jumping in place builds a straight tower", 52, false, 70);
+        // as played: W held, sprinting, jump tapped or held, straight or diagonal, with Tower's modes
+        String[][] variants = {
+            {"sprint, jump held", "0", "hold", "Vanilla"}, {"sprint, jump tapped", "0", "tap", "Vanilla"},
+            {"sprint, diagonal, jump held", "45", "hold", "Vanilla"}, {"sprint, jump held, Tower Normal", "0", "hold", "Normal"},
+            {"sprint, jump held, Tower 2 tick", "0", "hold", "2 tick"}, {"sprint, jump tapped, Tower 4 tick", "0", "tap", "4 tick"} };
+        int x = 64;
+        for (String[] v : variants) {
+            jumpVariant("Sprint W+jump: " + v[0], x, Float.parseFloat(v[1]), v[2].equals("tap"), v[3]);
+            x += 12;
+        }
 
         phase("BedAura breaks a bed", 80, () -> {
             bedSeen = progressSeen = false;

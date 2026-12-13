@@ -82,7 +82,7 @@ public class RavenText extends RavenComponent {
         float tx = (this.p.categoryComponent.getX() + 4.0f) * 2.0f;
         float ty = (this.p.categoryComponent.getY() + this.o + 3.0f) * 2.0f;
         String v = this.typing ? this.draft + (System.currentTimeMillis() / 500L % 2L == 0L ? "_" : "") : this.setting.get();
-        String s = this.setting.getName() + ": '\u00a7e" + mc.fontRendererObj.trimStringToWidth(v, 150) + "\u00a7r'";
+        String s = gale.ui.Lang.t(this.setting.getName()) + ": '\u00a7e" + mc.fontRendererObj.trimStringToWidth(v, 150) + "\u00a7r'";
         mc.fontRendererObj.drawStringWithShadow(s, tx, ty, Theme.SKY.getRGB(0.0));
         GL11.glPopMatrix();
     }

@@ -53,6 +53,9 @@ public final class Functions {
         }
     }
 
+    /** {@link #call} for Gale's own block scripts (gale.easy). */
+    public static Object invoke(String name, Object[] args) { return call(name, args); }
+
     /** Runs a function for a script; problems go to chat and give null. */
     static Object call(String name, Object[] args) {
         Entry e = ALL.get(name);

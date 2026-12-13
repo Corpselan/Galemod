@@ -155,7 +155,9 @@ public final class DevTest {
         if (Boolean.getBoolean("gale.ketest")) { KePreviewTest.start(); return; }
         Gale.LOG.info("[devtest] armed");
         // the example modules are the test's tools
-        Gale.modules().register(new Sprint(), new SafeWalk(), new AimAssist(), new Velocity(), new GuiDemo());
+        // (the engine has its own Sprint and Velocity: an example whose name is taken is left out)
+        for (Module example : new Module[]{ new Sprint(), new SafeWalk(), new AimAssist(), new Velocity(), new GuiDemo() })
+            if (Gale.modules().get(example.getName()) == null) Gale.modules().register(example);
         Gale.BUS.listen(PostUpdateEvent.class, Priority.NORMAL, e -> postUpdate(), "devtest");
         Gale.BUS.listen(PacketEvent.Send.class, Priority.MONITOR, e -> { if (e.is(C09PacketHeldItemChange.class) && !e.isCancelled()) c09.incrementAndGet(); }, "devtest");
         Gale.BUS.listen(TickEvent.Post.class, Priority.HIGHEST, e -> {
@@ -216,6 +218,7 @@ public final class DevTest {
         else if (Boolean.getBoolean("gale.hudtest")) HudTest.phases();
         else if (Boolean.getBoolean("gale.lyricstest")) LyricsTest.phases();
         else if (Boolean.getBoolean("gale.fvtest")) FuriahTest.phases();
+        else if (Boolean.getBoolean("gale.spraytest")) SprayTest.phases();
         else if (Boolean.getBoolean("gale.ballisticstest")) {BallisticsTest.phases();ScopeTest.phases();KuronamiTest.phases();}
         else if (Boolean.getBoolean("gale.scopetest")) {ScopeTest.phases();KuronamiTest.phases();}
         else if (Boolean.getBoolean("gale.kuronamitest")) KuronamiTest.phases();
@@ -226,6 +229,10 @@ public final class DevTest {
         }
         else if (Boolean.getBoolean("gale.killfxtest")) KillEffectsTest.phases();
         else if (Boolean.getBoolean("gale.gdtest")) GdPortTest.phases();
+        // GALE_TELLYTEST=1 gradlew runClient -Pdevtest: only Telly (an environment variable: build.gradle.kts is protected)
+        else if (Boolean.getBoolean("gale.tellytest") || "1".equals(System.getenv("GALE_TELLYTEST"))) TellyTest.phases();
+        // GALE_ENGINETEST=1 gradlew runClient -Pdevtest: the engine's KillAura, SmartBlock and the rest (gale.engine)
+        else if ("1".equals(System.getenv("GALE_ENGINETEST"))) EngineTest.phases();
         else if (Boolean.getBoolean("gale.guishots")) guiPhases();
         else if (Boolean.getBoolean("gale.scripttest")) scriptApiPhases();
         else if (Boolean.getBoolean("gale.optimizetest")) OptimizeTest.phases();
@@ -1082,7 +1089,7 @@ public final class DevTest {
         }
         // The focused test can close normally. Sending a disconnect first can stop the 1.8.9 server
         // before loadWorld's shutdown task reaches it, leaving the client waiting on a dead server.
-        if (Boolean.getBoolean("gale.gdtest") || Boolean.getBoolean("gale.killfxtest") || Boolean.getBoolean("gale.jetttest") || Boolean.getBoolean("gale.katanatest") || Boolean.getBoolean("gale.kuronamitest") || Boolean.getBoolean("gale.scopetest") || Boolean.getBoolean("gale.ballisticstest") || Boolean.getBoolean("gale.islandtest") || Boolean.getBoolean("gale.b4scripttest") || Boolean.getBoolean("gale.expotest") || Boolean.getBoolean("gale.b4porttest") || Boolean.getBoolean("gale.jappylaytest") || Boolean.getBoolean("gale.b4rendertest") || Boolean.getBoolean("gale.ravengui") || Boolean.getBoolean("gale.meowtilstest") || Boolean.getBoolean("gale.spotifytest") || Boolean.getBoolean("gale.hudtest") || Boolean.getBoolean("gale.lyricstest") || Boolean.getBoolean("gale.fvtest")) { mc.shutdown(); return; }
+        if (Boolean.getBoolean("gale.blockDebugAccuracyTest") || Boolean.getBoolean("gale.blockIntegrationTest") || Boolean.getBoolean("gale.gdtest") || Boolean.getBoolean("gale.killfxtest") || Boolean.getBoolean("gale.jetttest") || Boolean.getBoolean("gale.katanatest") || Boolean.getBoolean("gale.kuronamitest") || Boolean.getBoolean("gale.scopetest") || Boolean.getBoolean("gale.ballisticstest") || Boolean.getBoolean("gale.islandtest") || Boolean.getBoolean("gale.b4scripttest") || Boolean.getBoolean("gale.expotest") || Boolean.getBoolean("gale.b4porttest") || Boolean.getBoolean("gale.jappylaytest") || Boolean.getBoolean("gale.b4rendertest") || Boolean.getBoolean("gale.ravengui") || Boolean.getBoolean("gale.meowtilstest") || Boolean.getBoolean("gale.spotifytest") || Boolean.getBoolean("gale.hudtest") || Boolean.getBoolean("gale.lyricstest") || Boolean.getBoolean("gale.fvtest") || Boolean.getBoolean("gale.spraytest")) { mc.shutdown(); return; }
         // leave the world first so the integrated server stops cleanly, then quit
         if (mc.theWorld != null) {
             mc.theWorld.sendQuittingDisconnectingPacket();

@@ -14,6 +14,7 @@ public final class ScriptApis {
         ScreenApi.install();
         SystemApi.install();
         PickApi.install();
+        EngineApi.install();
     }
 
     /** Start of every tick: puts in (or takes out) the game objects Gale swaps while scripts listen to their events. */
